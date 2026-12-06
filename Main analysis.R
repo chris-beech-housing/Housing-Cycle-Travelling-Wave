@@ -3722,18 +3722,137 @@ read_bank_rates <- function(
     mutate(series = fct(series, levels = unname(codes)))
 }
 
+## Make av's MP4s play in iOS Safari. av (0.9.6) tells x264 that every video
+## runs at 1000 frames a second, whatever its framerate, so x264 declares the
+## H.264 level that speed would need: 6.1 for both the Local Authority maps and
+## the paper page's animation (Travelling wave animation.R). macOS plays that,
+## but iOS Safari doesn't. web_safe_mp4() writes into the header the lowest
+## level the video fits at its real frame rate (4.0 for the maps at 5 fps, 3.2
+## for the animation at 12 fps, as x264 would choose), and moves the index (the
+## moov box) ahead of the frames (mdat), as ffmpeg's -movflags +faststart does,
+## so a browser can start playing before the whole file arrives. Nothing is
+## re-encoded, and running it twice changes nothing. It reads av's silent,
+## one-track MP4s and stops on anything else.
+
+## H.264 levels' limits in 16 x 16 macroblocks (the standard's Table A-1): a
+## second's decoding, one frame, and the frames held for reference. The
+## animations run at under 1 Mbit/s, far below every level's bitrate limit.
+h264_levels <- tribble(
+  ~level, ~max_mb_per_s, ~max_frame_mbs, ~max_dpb_mbs,
+  31,  108000,  3600,  18000,
+  32,  216000,  5120,  20480,
+  40,  245760,  8192,  32768,
+  41,  245760,  8192,  32768,
+  42,  522240,  8704,  34816,
+  50,  589824, 22080, 110400,
+  51,  983040, 36864, 184320,
+  52, 2073600, 36864, 184320
+)
+
+## Raw bytes to and from big-endian unsigned integers (base R: the tidyverse
+## has no binary I/O)
+read_uint <- function(bytes, at, n = 4) {
+  sum(as.numeric(bytes[at + seq_len(n) - 1]) * 256^((n - 1):0))
+}
+uint32_bytes <- function(x) as.raw(x %/% 256^(3:0) %% 256)
+
+## The boxes laid end to end from byte `from` to byte `to`: type, first byte, size
+mp4_boxes <- function(bytes, from, to) {
+  if (from + 7 > to) {
+    return(tibble(type = character(), start = numeric(), size = numeric()))
+  }
+  size <- read_uint(bytes, from)
+  if (size < 8) stop("web_safe_mp4() reads only 32-bit box sizes")
+  bind_rows(
+    tibble(type = rawToChar(bytes[from + 4:7]), start = from, size = size),
+    mp4_boxes(bytes, from + size, to)
+  )
+}
+
+## The box at a path from the top, as c("moov", "trak"). A box's children
+## follow its 8-byte header, and in stsd and avc1 the fields before them too.
+mp4_box <- function(bytes, path) {
+  first_child <- c(stsd = 16, avc1 = 86)
+  reduce(
+    path,
+    \(parent, box_type) {
+      box <- mp4_boxes(bytes, parent$children, parent$start + parent$size - 1) |>
+        filter(type == box_type)
+      if (nrow(box) != 1) {
+        stop(str_glue("Expected one {box_type} box, found {nrow(box)}"))
+      }
+      box |> mutate(children = start + pluck(first_child, box_type, .default = 8))
+    },
+    .init = tibble(start = 1, size = length(bytes), children = 1)
+  )
+}
+
+## Rewrites the MP4 at path in place, for a video that plays at fps frames a
+## second
+web_safe_mp4 <- function(path, fps, ref_frames = 4) {
+  bytes <- readBin(path, "raw", file.size(path))
+  stbl <- c("moov", "trak", "mdia", "minf", "stbl")
+  avc1 <- mp4_box(bytes, c(stbl, "stsd", "avc1"))
+  avcc <- mp4_box(bytes, c(stbl, "stsd", "avc1", "avcC"))
+  stco <- mp4_box(bytes, c(stbl, "stco"))
+
+  ## The lowest level whose limits hold the frame (avc1's width and height, in
+  ## macroblocks), the frames a second, and x264's 4 reference frames (3 at its
+  ## default preset, and 1 more for B-frame pyramids)
+  frame_mbs <- c(32, 34) |>
+    map_dbl(\(at) ceiling(read_uint(bytes, avc1$start + at, 2) / 16)) |>
+    prod()
+  level <- h264_levels |>
+    filter(
+      max_frame_mbs >= frame_mbs,
+      max_mb_per_s >= frame_mbs * fps,
+      max_dpb_mbs >= frame_mbs * ref_frames
+    ) |>
+    pull(level) |>
+    first()
+  if (is.na(level)) stop("The video is too large or too fast for H.264 Level 5.2")
+
+  ## The level goes in avcC's own level byte and in the level_idc of the
+  ## sequence parameter set inside avcC, the video's only one: av writes no
+  ## parameter sets among the frames
+  sps <- avcc$start + 16
+  stopifnot(bitwAnd(as.integer(bytes[sps]), 31L) == 7L)
+  bytes[c(avcc$start + 11, sps + 3)] <- as.raw(level)
+
+  ## The index goes ahead of the frames, so each chunk's offset in stco moves on
+  ## by the index's size
+  top <- mp4_boxes(bytes, 1, length(bytes))
+  moov <- filter(top, type == "moov")
+  mdat <- filter(top, type == "mdat")
+  if (moov$start > mdat$start) {
+    n_chunks <- read_uint(bytes, stco$start + 12)
+    at <- stco$start + 16 + 4 * (seq_len(n_chunks) - 1)
+    bytes[map(at, \(i) i + 0:3) |> list_c()] <- at |>
+      map(\(i) uint32_bytes(read_uint(bytes, i) + moov$size)) |>
+      list_c()
+    bytes <- top |>
+      arrange(if_else(type == "moov", mdat$start - 0.5, start)) |>
+      pmap(\(start, size, ...) bytes[seq(start, length.out = size)]) |>
+      list_c()
+  }
+
+  writeBin(bytes, path)
+  cli::cat_line(str_glue("{path}: H.264 Level {format(level / 10, nsmall = 1)}, index first"))
+}
+
 ## Map animation: 2x12-MA log return per Local Authority, with interest rates
 ## below
 ## Renders one PNG frame per month into Graphs/Geographic: the map, and under
 ## it the rates over the whole animation, the same in every frame, with a
 ## vertical line at the frame's month and the 12 months up to it, which the
 ## map's growth mostly covers, shaded. Stitches the frames into two MP4s (the
-## full series, and 2010 onwards), then deletes them. The videos and the
-## clean-up use the paths this run wrote, not a listing of the folder, which
-## also holds the PCA and map figures (graph_dir_geographic).
+## full series, and 2010 onwards), made playable in iOS Safari by
+## web_safe_mp4(), then deletes the frames. The videos and the clean-up use the
+## paths this run wrote, not a listing of the folder, which also holds the PCA
+## and map figures (graph_dir_geographic).
 ## Returns the paths of the two MP4s invisibly.
 ## Requires: monthly_median (from create_monthly_median), rates (from
-## read_bank_rates(), the default), uk_shapefile, av, patchwork
+## read_bank_rates(), the default), uk_shapefile, av, patchwork, web_safe_mp4
 create_map_animation <- function(monthly_median, rates = read_bank_rates()) {
   anim_dir <- "Graphs/Geographic"
 
@@ -3838,7 +3957,9 @@ create_map_animation <- function(monthly_median, rates = read_bank_rates()) {
     nest(.by = Date) |>
     mutate(path = map2_chr(as_date(Date), data, render_frame))
 
-  ## Stitch the frames into two MP4 videos: the full series, and 2010 onwards
+  ## Stitch the frames into two MP4 videos, 5 frames a second: the full
+  ## series, and 2010 onwards. Then make them play in iOS Safari.
+  fps <- 5
   videos <- file.path(
     anim_dir,
     c(
@@ -3846,12 +3967,13 @@ create_map_animation <- function(monthly_median, rates = read_bank_rates()) {
       "Local Authority log returns 2010 onwards.mp4"
     )
   )
-  av_encode_video(frames$path, output = videos[[1]], framerate = 5)
+  av_encode_video(frames$path, output = videos[[1]], framerate = fps)
   av_encode_video(
     frames |> filter(year(Date) >= 2010) |> pull(path),
     output = videos[[2]],
-    framerate = 5
+    framerate = fps
   )
+  walk(videos, \(v) web_safe_mp4(v, fps))
 
   ## Delete the frames now that the videos have been created
   file.remove(frames$path)

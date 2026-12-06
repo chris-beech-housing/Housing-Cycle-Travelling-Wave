@@ -10,6 +10,29 @@ options(scipen = 100)
 
 setwd("/Users/chrisbeech/Documents/UK housing analysis")
 
+## Evaluates only the top-level assignments of the names given, so the
+## script itself does not run
+load_defs <- function(path, names) {
+  walk(as.list(parse(path, keep.source = FALSE)), \(e) {
+    if (
+      is.call(e) &&
+        identical(e[[1]], as.name("<-")) &&
+        is.name(e[[2]]) &&
+        as.character(e[[2]]) %in% names
+    ) {
+      eval(e, globalenv())
+    }
+  })
+  found <- map_lgl(names, \(x) exists(x, envir = globalenv(), inherits = FALSE))
+  if (!all(found)) rlang::abort(str_glue("Not found in {path}: {str_flatten_comma(names[!found])}"))
+}
+
+## web_safe_mp4() and its helpers, which make the MP4 play in iOS Safari
+load_defs(
+  "Main analysis.R",
+  c("h264_levels", "read_uint", "uint32_bytes", "mp4_boxes", "mp4_box", "web_safe_mp4")
+)
+
 ## The travelling wave as a GIF and an MP4: one frame per month, the growth
 ## of each of 317 price per square metre quantiles. At the top, absolute growth,
 ## which rises and falls with the boom and bust. In the middle, relative growth:
@@ -607,6 +630,10 @@ if (preview_only) {
     framerate = fps,
     vfilter = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
   )
+
+  ## Declare the H.264 level of 12 frames a second, not av's 1000, so the
+  ## video plays in iOS Safari (web_safe_mp4() in Main analysis.R)
+  web_safe_mp4(mp4_file, fps)
 
   unlink(frame_dir, recursive = TRUE)
 }
