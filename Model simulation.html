@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travelling wave simulation</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+  :root{
+    --paper:#F7F5F0;
+    --panel:#EFEBE2;
+    --ink:#1E2A38;
+    --ink-soft:#4B5B6B;
+    --rule:#D8D2C2;
+    --steel:#3E6B8A;
+    --firebrick:#A73A2E;
+    --amber:#B8862F;
+    --sage:#7C8B80;
+    --mono: ui-monospace, "SF Mono", "Courier New", monospace;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:2.2rem 1.5rem 4rem;}
+
+  header{
+    border-bottom:1px solid var(--rule);
+    padding-bottom:1.4rem;
+    margin-bottom:1.8rem;
+    display:flex;
+    align-items:center;
+    gap:1.4rem;
+  }
+  header svg{flex:0 0 auto;}
+  h1{
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:1.7rem;
+    margin:0 0 .2rem 0;
+    letter-spacing:.2px;
+  }
+  header p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:.92rem;
+  }
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:.68rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin:0 0 .3rem 0;
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    padding:1.3rem 1.5rem 1.5rem;
+    margin-bottom:1.6rem;
+  }
+
+  .controls-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
+    gap:1.3rem 1.6rem;
+  }
+  .control label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:.82rem;
+    color:var(--ink);
+    margin-bottom:.35rem;
+  }
+  .control .name{font-weight:600;}
+  .control .val{
+    font-family:var(--mono);
+    color:var(--steel);
+    font-size:.82rem;
+  }
+  .control input[type=range]{
+    width:100%;
+    accent-color: var(--steel);
+  }
+  .control .desc{
+    font-size:.74rem;
+    color:var(--ink-soft);
+    margin-top:.3rem;
+  }
+  .group-1 .val{color:var(--steel);}
+  .group-2 .val{color:var(--firebrick);}
+
+  .btn-row{
+    display:flex;
+    gap:.7rem;
+    margin-top:1.4rem;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  button{
+    font-family:var(--sans);
+    font-size:.85rem;
+    font-weight:600;
+    padding:.55rem 1.1rem;
+    border-radius:2px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper);
+    cursor:pointer;
+  }
+  button:hover{background:#2E3F52;}
+  button.secondary{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--ink-soft);
+    font-weight:400;
+  }
+  button.secondary:hover{background:rgba(0,0,0,.05);}
+  button:focus-visible, input:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+
+  #status{
+    font-family:var(--mono);
+    font-size:.78rem;
+    color:var(--ink-soft);
+  }
+  #status.busy{color:var(--amber);}
+
+  .fig{
+    margin-bottom:1.9rem;
+  }
+  .fig-label{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    border-left:3px solid var(--steel);
+    padding-left:.6rem;
+    margin-bottom:.5rem;
+  }
+  .fig-label .sym{text-transform:none;}
+  .fig-label b{color:var(--ink); letter-spacing:normal; text-transform:none; font-family:var(--serif); font-size:.95rem;}
+  .plot{width:100%; height:300px;}
+  #qspace-plot{height:340px;}
+
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:.3rem .9rem;
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:var(--ink-soft);
+    margin-top:.3rem;
+  }
+  .legend .key{display:inline-flex; align-items:center; gap:.35rem;}
+  .legend .swatch{display:inline-block; width:18px; border-top:2px solid;}
+
+  code{font-family:var(--mono); background:var(--panel); padding:.1rem .3rem; border-radius:2px; font-size:.86em;}
+
+  .caption{
+    border-top:1px solid var(--rule);
+    margin-top:2rem;
+    padding-top:1.2rem;
+    font-size:.85rem;
+    color:var(--ink-soft);
+  }
+  .caption p{margin:.5rem 0;}
+
+  @media (max-width: 620px){
+    header{flex-direction:column; align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg width="72" height="52" viewBox="0 0 72 52" aria-hidden="true">
+      <path d="M2 44 Q 14 44 20 30 Q 26 10 34 10 Q 42 10 48 30 Q 54 44 70 44"
+            fill="none" stroke="#3E6B8A" stroke-width="2"/>
+      <path d="M2 46 Q 14 46 20 40 Q 26 30 34 30 Q 42 30 48 40 Q 54 46 70 46"
+            fill="none" stroke="#A73A2E" stroke-width="1.4" stroke-dasharray="1 4" opacity="0.75"/>
+    </svg>
+    <div>
+      <h1>Travelling wave simulation</h1>
+      <p>A localised growth ridge advects at speed <em>κ</em> through the log-logistic quantile structure of a price distribution, until it reaches the lower margin, where a correction is imposed. Adjust the parameters below and re-run.</p>
+    </div>
+  </header>
+
+  <div class="panel">
+    <p class="eyebrow">Parameters</p>
+    <div class="controls-grid">
+      <div class="control group-1">
+        <label><span class="name">κ (kappa)</span><span class="val" id="v-kappa">1.065</span></label>
+        <input type="range" id="kappa" min="0.4" max="2.5" step="0.001" value="1.065">
+        <div class="desc">Advection speed of the ridge in z-space, per year. Lower κ &rarr; longer cycles.</div>
+      </div>
+      <div class="control group-1">
+        <label><span class="name">Cycle 1 amplitude</span><span class="val" id="v-amp1">0.100</span></label>
+        <input type="range" id="amp1" min="0.02" max="0.25" step="0.005" value="0.10">
+        <div class="desc">Peak growth rate of the ridge, first cycle (<code>g_amplitude_1</code>).</div>
+      </div>
+      <div class="control group-2">
+        <label><span class="name">Cycle 2 amplitude</span><span class="val" id="v-amp2">0.040</span></label>
+        <input type="range" id="amp2" min="0.02" max="0.25" step="0.005" value="0.04">
+        <div class="desc">Peak growth rate of the ridge, second cycle (<code>g_amplitude_2</code>).</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="run-btn">Run simulation</button>
+      <button class="secondary" id="reset-btn">Reset to defaults</button>
+      <span id="status">ready</span>
+    </div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-label"><b>Fig. 1</b> — Annual log return, by decile</div>
+    <div id="returns-plot" class="plot"></div>
+    <div class="legend" data-legend></div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-label"><b>Fig. 2</b> — Growth-rank heatmap (decile × year)</div>
+    <div id="qspace-plot" class="plot"></div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-label"><b>Fig. 3</b> — Slope <span class="sym">s(t)</span> of the log-logistic fit</div>
+    <div id="scale-plot" class="plot"></div>
+  </div>
+
+  <div class="fig">
+    <div class="fig-label"><b>Fig. 4</b> — Capital share relative to the start of the cycle, by decile</div>
+    <div id="capital-plot" class="plot"></div>
+    <div class="legend" data-legend></div>
+  </div>
+
+  <div class="caption">
+    <p>The R script initialises prices from an empirical dataset (<code>pp-stampduty-psqm.csv</code>), which isn't available here. This version instead places the initial log-prices exactly on the logistic fit to that dataset's first month. The slope <em>s</em>(<em>t</em>) is unaffected and matches the paper's figure. In the first cycle capital starts from slightly different shares of value, so the capital share relative to the start differs by less than 0.01; from the first low point they match. The returns and growth ranks differ only in the first few years, while the R script's empirical prices relax onto the fit.</p>
+    <p>Simulated travelling wave. From the top, the panels show the annual log return (13-month symmetric moving average) by decile, the growth rank by decile with the highest median price at the top, the slope <em>s</em>(<em>t</em>) of the log-logistic fit, and the capital share by decile relative to its share at the start of the cycle (dashed line) under replicator dynamics. Capital starts at shares of value and restarts at them at each low point. The capital panel is blank during each imposed correction.</p>
+    <p>The model is stylised. Its growth profile is fixed, so it gives every segment about the same growth as it passes. The lowest decile's capital share is therefore below its start for most of each cycle and returns to it only as the traversal ends, whatever the parameters. It does not rise above it. In the data the ridge strengthened as it descended in the first cycle, and the lowest decile's relative price index rose to 1.15 in March 2007, measured from 1996. That excess is the accumulation at the margin. It is in the data, not in the model. Nor does <em>s</em> fall below its starting value, as it did in the data, so its rise from cycle to cycle is an artefact of the fixed profile.</p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+
+  // ---------- fixed constants (mirroring the R script) ----------
+  const N_QUANTILES = 317;
+  const SIGMA_WIDTH = 2.0;
+  const CRASH_AMPLITUDE_1 = 0.018, CRASH_AMPLITUDE_2 = 0.011;
+  const CRASH_LENGTH_1 = 12, CRASH_LENGTH_2 = 12;
+  const CRASH_FRONT_M = 8;
+  const RECOVERY_M = 12;
+  const SHAPE_REVERSION = 0.05;
+  const Q_MIN = 1e-4;
+  const MAX_MONTHS = 2000;
+
+  // ---------- small numerical helpers ----------
+  function ols(x, y){
+    const n = x.length;
+    let sx=0, sy=0;
+    for (let i=0;i<n;i++){ sx+=x[i]; sy+=y[i]; }
+    const xbar = sx/n, ybar = sy/n;
+    let sxx=0, sxy=0;
+    for (let i=0;i<n;i++){ const dx=x[i]-xbar; sxx += dx*dx; sxy += dx*(y[i]-ybar); }
+    const slope = sxy/sxx;
+    return { intercept: ybar - slope*xbar, slope };
+  }
+  function slideMean(arr, before, after){
+    // Mirrors slider::slide_dbl(..., .complete = FALSE) with plain mean():
+    // partial windows at the array edges are fine, but a NaN *value*
+    // inside an otherwise-complete window poisons the result, just as
+    // R's mean() returns NA when any element is NA.
+    const n = arr.length;
+    const out = new Float64Array(n);
+    for (let i=0;i<n;i++){
+      const lo = Math.max(0, i-before), hi = Math.min(n-1, i+after);
+      let sum=0, count=0, hasNaN=false;
+      for (let j=lo;j<=hi;j++){
+        if (Number.isNaN(arr[j])){ hasNaN = true; break; }
+        sum += arr[j]; count++;
+      }
+      out[i] = hasNaN ? NaN : (count>0 ? sum/count : NaN);
+    }
+    return out;
+  }
+  function rankDescending(vals){
+    // 1 = highest value. Ties broken by original index (stable), matching
+    // dplyr::row_number(desc(x)) closely enough for this purpose.
+    const idx = vals.map((v,i)=>i).sort((a,b)=> vals[b]-vals[a]);
+    const rank = new Array(vals.length);
+    idx.forEach((originalIndex, position)=>{ rank[originalIndex] = position+1; });
+    return rank;
+  }
+
+  // ---------- core simulation (ports the simulation loop of Model simulation.R) ----------
+  function runSimulation(params){
+    const { kappa, g_amplitude_1, g_amplitude_2 } = params;
+
+    const q_vals = new Float64Array(N_QUANTILES);
+    const logit_q = new Float64Array(N_QUANTILES);
+    for (let i=0;i<N_QUANTILES;i++){
+      const q = ((i+1)-0.5)/N_QUANTILES;
+      q_vals[i] = q;
+      logit_q[i] = Math.log(q/(1-q));
+    }
+
+    const z_full_lower = Math.log(Q_MIN/(1-Q_MIN));
+    const z_full_upper = -z_full_lower;
+    const delta_z_active = z_full_upper - z_full_lower;
+    // Shares of value: each quantile's price over the sum, as the quantiles
+    // hold equal numbers of transactions
+    function valueShares(lp, out){
+      let mx=-Infinity; for (let i=0;i<N_QUANTILES;i++) mx=Math.max(mx, lp[i]);
+      let sum=0; for (let i=0;i<N_QUANTILES;i++){ out[i]=Math.exp(lp[i]-mx); sum+=out[i]; }
+      for (let i=0;i<N_QUANTILES;i++) out[i]/=sum;
+    }
+
+    const T_traversal_m = Math.round((delta_z_active/kappa)*12);
+    let n_months = Math.round(2*(T_traversal_m + Math.max(CRASH_LENGTH_1, CRASH_LENGTH_2) + RECOVERY_M) + 36);
+    n_months = Math.min(n_months, MAX_MONTHS);
+
+    // Synthetic initial prices, as the R script's empirical prices (price per
+    // square metre) aren't available here. They are placed exactly on the
+    // logistic fit to those prices in the first month (mu0, s0); mu/s are
+    // then re-fit each month exactly as in the source script. The
+    // projection leaves the fit unchanged, so s(t) depends only on s0 and
+    // the growth field, and matches the R figure. If the dataset changes,
+    // copy mu0 and s0 from mu_t[1] and s_t[1] in the R script.
+    const mu0 = 6.4499142159810, s0 = 0.293138020314573;
+
+    const log_price = new Array(n_months);
+    const growth_rate = new Array(n_months);
+    const capital_f = new Array(n_months);
+    for (let t=0;t<n_months;t++){
+      log_price[t] = new Float64Array(N_QUANTILES);
+      growth_rate[t] = new Float64Array(N_QUANTILES);
+      capital_f[t] = new Float64Array(N_QUANTILES);
+    }
+    for (let i=0;i<N_QUANTILES;i++) log_price[0][i] = mu0 + s0*logit_q[i];
+    valueShares(log_price[0], capital_f[0]);
+    // First month of each month's capital window: 0, then each low point
+    const window_start = new Int32Array(n_months);
+
+    const mu_t = new Float64Array(n_months);
+    const s_t = new Float64Array(n_months);
+    const phase = new Array(n_months);
+
+    const fit0 = ols(logit_q, log_price[0]);
+    mu_t[0] = fit0.intercept; s_t[0] = fit0.slope;
+
+    let z_peak_current = z_full_upper;
+    let in_crash=false, in_recovery=false, crash_start=-1, recovery_start=-1, cycle_number=1;
+    phase[0] = "Cycle 1";
+
+    for (let t=1;t<n_months;t++){
+      let reset_capital = false;
+
+      const wave_at_boundary = z_peak_current <= z_full_lower;
+      if (!in_crash && !in_recovery && wave_at_boundary){ in_crash = true; crash_start = t; }
+
+      const crash_len_now = cycle_number >= 2 ? CRASH_LENGTH_2 : CRASH_LENGTH_1;
+      if (in_crash && (t - crash_start) >= crash_len_now){
+        in_crash = false; in_recovery = true; recovery_start = t;
+        reset_capital = true; // the low point: capital restarts at shares of value
+      }
+
+      if (in_recovery && (t - recovery_start) >= RECOVERY_M){ in_recovery = false; z_peak_current = z_full_upper; cycle_number += 1; }
+
+      const c2 = cycle_number >= 2;
+      const g_amp_now = c2 ? g_amplitude_2 : g_amplitude_1;
+      const crash_amp_now = c2 ? CRASH_AMPLITUDE_2 : CRASH_AMPLITUDE_1;
+
+      if (in_crash){
+        // Negative at the same rate below the front, which crosses the span
+        // from the margin up in CRASH_FRONT_M months, moving continuously;
+        // zero above it. In the month the front arrives, a segment falls for
+        // the share of the month it spends below it
+        const month = t - crash_start + 1; // month of the correction, 1 = its first
+        for (let i=0;i<N_QUANTILES;i++){
+          const reached = CRASH_FRONT_M*(logit_q[i] - z_full_lower)/delta_z_active;
+          growth_rate[t][i] = -crash_amp_now*Math.min(1, Math.max(0, month - reached));
+        }
+      } else if (in_recovery){
+        // Recovery (illustrative): zero growth
+        growth_rate[t].fill(0);
+      } else {
+        z_peak_current -= kappa/12;
+        z_peak_current = Math.max(z_peak_current, z_full_lower);
+        // The bump is centred on the wave peak throughout. In the tails,
+        // beyond the outermost quantiles (|z| > 6.45), the grid sees only its flank
+        for (let i=0;i<N_QUANTILES;i++){
+          const bump = g_amp_now * Math.exp(-((logit_q[i]-z_peak_current)**2)/(2*SIGMA_WIDTH*SIGMA_WIDTH));
+          growth_rate[t][i] = bump/12;
+        }
+      }
+
+      for (let i=0;i<N_QUANTILES;i++) log_price[t][i] = log_price[t-1][i] + growth_rate[t][i];
+
+      const fit = ols(logit_q, log_price[t]);
+      mu_t[t] = fit.intercept; s_t[t] = fit.slope;
+      for (let i=0;i<N_QUANTILES;i++){
+        const fitted = mu_t[t] + s_t[t]*logit_q[i];
+        log_price[t][i] += SHAPE_REVERSION*(fitted - log_price[t][i]);
+      }
+
+      // Replicator update, exact for monthly-constant g (the normalisation
+      // absorbs the capital-weighted mean growth); at the low point capital
+      // restarts at shares of value instead
+      if (reset_capital){
+        valueShares(log_price[t], capital_f[t]);
+        window_start[t] = t;
+      } else {
+        window_start[t] = window_start[t-1];
+        let sumcf=0;
+        for (let i=0;i<N_QUANTILES;i++){ capital_f[t][i] = capital_f[t-1][i]*Math.exp(growth_rate[t][i]); sumcf += capital_f[t][i]; }
+        for (let i=0;i<N_QUANTILES;i++) capital_f[t][i] /= sumcf;
+      }
+
+      phase[t] = in_crash ? ("Crash "+cycle_number) : in_recovery ? ("Recovery "+cycle_number) : ("Cycle "+cycle_number);
+    }
+
+    // Trim trailing rows where the fit never resolved (safeguard; normally a no-op)
+    let last_month = n_months - 1;
+    while (last_month > 0 && !(s_t[last_month] > 0)) last_month--;
+    n_months = last_month + 1;
+
+    return { n_months, n_quantiles: N_QUANTILES, log_price, capital_f, window_start, phase, s_t };
+  }
+
+  // ---------- post-processing: growth ranks, decile aggregation (ports the post-processing of Model simulation.R) ----------
+  function postProcess(sim){
+    const { n_months, n_quantiles, log_price, capital_f, window_start, phase } = sim;
+    const n_deciles = 10;
+    const decileOf = new Int32Array(n_quantiles);
+    for (let i=0;i<n_quantiles;i++) decileOf[i] = Math.ceil((i+1)/(n_quantiles/n_deciles));
+
+    // ma2x12 per quantile, per month
+    const ma2x12 = new Array(n_months);
+    for (let t=0;t<n_months;t++) ma2x12[t] = new Float64Array(n_quantiles);
+
+    for (let i=0;i<n_quantiles;i++){
+      const col = new Float64Array(n_months);
+      for (let t=0;t<n_months;t++) col[t] = log_price[t][i];
+      const logret = new Float64Array(n_months).fill(NaN);
+      for (let t=12;t<n_months;t++) logret[t] = col[t]-col[t-12];
+      const ma12 = slideMean(logret, 5, 6);
+      const ma2 = slideMean(ma12, 1, 0);
+      for (let t=0;t<n_months;t++) ma2x12[t][i] = ma2[t];
+    }
+
+    const validMonth = new Array(n_months);
+    for (let t=0;t<n_months;t++) validMonth[t] = !Number.isNaN(ma2x12[t][0]);
+
+    // Decile means of ma2x12, from which the decile growth ranks are taken
+    const decileMean = new Array(n_months); // [t][decile-1]
+    for (let t=0;t<n_months;t++){
+      decileMean[t] = new Float64Array(n_deciles);
+      if (!validMonth[t]) continue;
+      const counts = new Int32Array(n_deciles);
+      for (let i=0;i<n_quantiles;i++){
+        const d = decileOf[i]-1;
+        decileMean[t][d] += ma2x12[t][i];
+        counts[d]++;
+      }
+      for (let d=0; d<n_deciles; d++) decileMean[t][d] /= counts[d];
+    }
+
+    const decileRank = new Array(n_months);
+    for (let t=0;t<n_months;t++){
+      decileRank[t] = validMonth[t] ? rankDescending(Array.from(decileMean[t])) : new Array(n_deciles).fill(NaN);
+    }
+
+    // Capital share by decile, all months (not restricted to
+    // validMonth): each decile's share relative to its share at the start of
+    // its window, as fig:relative_price_index plots the relative price index,
+    // with the value-weighted mean at 1
+    const decileShare = new Array(n_months);
+    for (let t=0;t<n_months;t++){
+      decileShare[t] = new Float64Array(n_deciles);
+      for (let i=0;i<n_quantiles;i++) decileShare[t][decileOf[i]-1] += capital_f[t][i];
+    }
+    const capitalRelByDecile = new Array(n_months);
+    for (let t=0;t<n_months;t++){
+      capitalRelByDecile[t] = new Float64Array(n_deciles);
+      for (let d=0; d<n_deciles; d++) capitalRelByDecile[t][d] = decileShare[t][d]/decileShare[window_start[t]][d];
+    }
+
+    // The capital panel is blank from the start of each crash to the low
+    // point, where capital restarts at shares of value. Each line ends in the
+    // crash's first month, before the correction front has reached the
+    // lowest quantile.
+    const capitalShown = new Array(n_months);
+    for (let t=0;t<n_months;t++){
+      const crash = phase[t].startsWith('Crash');
+      const prevCrash = t > 0 && phase[t-1].startsWith('Crash');
+      capitalShown[t] = !(crash && prevCrash);
+    }
+
+    const years = new Float64Array(n_months);
+    for (let t=0;t<n_months;t++) years[t] = (t+1)/12;
+
+    return { n_months, n_deciles, decileMean, decileRank, capitalRelByDecile, capitalShown, validMonth, years };
+  }
+
+  // ---------- rendering ----------
+  const DECILE_COLORS = [
+    '#8B1E1E','#A73A2E','#C0603A','#B8862F','#8A8A3E',
+    '#5C7A5C','#3E6B8A','#2E5372','#2A3E63','#1E2A5C'
+  ];
+
+  // The decile key under Figs 1 and 4, drawn from the lines' own colours
+  document.querySelectorAll('[data-legend]').forEach(el => {
+    el.innerHTML = '<span>Decile (1 = lowest)</span>' + DECILE_COLORS.map((c, d) =>
+      '<span class="key"><span class="swatch" style="border-top-color:' + c + '"></span>' + (d + 1) + '</span>'
+    ).join('');
+  });
+
+  function renderPlots(sim, proc){
+    const yearsAll = Array.from(proc.years);
+    const validIdx = [];
+    for (let t=0;t<proc.n_months;t++) if (proc.validMonth[t]) validIdx.push(t);
+    const yearsValid = validIdx.map(t=>yearsAll[t]);
+
+    // Fig 1: decile ma2x12 lines (valid months only)
+    const returnsTraces = [];
+    for (let d=0; d<proc.n_deciles; d++){
+      returnsTraces.push({
+        x: yearsValid,
+        y: validIdx.map(t=>proc.decileMean[t][d]),
+        type: 'scatter', mode: 'lines',
+        line: {color: DECILE_COLORS[d], width: 1.4},
+        name: 'Decile '+(d+1), showlegend:false, hoverinfo:'skip'
+      });
+    }
+    Plotly.newPlot('returns-plot', returnsTraces, baseLayout('Annual log return'), plotConfig());
+
+    // Fig 2: heatmap of -growth_rank, decile x year
+    const z = [];
+    for (let d=0; d<proc.n_deciles; d++){
+      z.push(validIdx.map(t=> -proc.decileRank[t][d]));
+    }
+    Plotly.newPlot('qspace-plot', [{
+      x: yearsValid, y: Array.from({length:proc.n_deciles}, (_,i)=>i+1), z,
+      type:'heatmap', colorscale:'RdBu', showscale:false, hoverinfo:'skip'
+    }], Object.assign(baseLayout('Growth rank by decile'), {yaxis:{title:{text:'Growth rank by decile', standoff:Y_TITLE_STANDOFF}, tickmode:'linear', dtick:1}}), plotConfig());
+
+    // Fig 3: the slope s(t) of the log-logistic fit, all months
+    Plotly.newPlot('scale-plot', [
+      { x: yearsAll, y: Array.from(sim.s_t.subarray(0, proc.n_months)), type:'scatter', mode:'lines',
+        line:{color:'#2E6B3A', width:1.6}, showlegend:false, hoverinfo:'skip' }
+    ], baseLayout('Slope, s'), plotConfig());
+
+    // Fig 4: capital share by decile relative to its start (dashed), blank
+    // from the start of each crash to the low point
+    const capitalTraces = [
+      { x:[yearsAll[0], yearsAll[yearsAll.length-1]], y:[1, 1],
+        type:'scatter', mode:'lines', line:{color:'#7C8B80', width:1.2, dash:'dash'}, showlegend:false, hoverinfo:'skip' }
+    ];
+    for (let d=0; d<proc.n_deciles; d++){
+      capitalTraces.push({
+        x: yearsAll,
+        y: yearsAll.map((_,t)=> proc.capitalShown[t] ? proc.capitalRelByDecile[t][d] : null),
+        type:'scatter', mode:'lines',
+        line:{color: DECILE_COLORS[d], width:1.4},
+        name:'Decile '+(d+1), showlegend:false, hoverinfo:'skip'
+      });
+    }
+    Plotly.newPlot('capital-plot', capitalTraces, baseLayout('Capital share<br>relative to the start'), plotConfig());
+  }
+
+  // The left margin fits the two-line titles at the standoff, so every
+  // panel's title sits the same distance from its tick labels and the
+  // panels keep one x-axis alignment
+  const Y_TITLE_STANDOFF = 10;
+  function baseLayout(yTitle){
+    return {
+      margin:{l:68, r:16, t:10, b:34},
+      paper_bgcolor:'rgba(0,0,0,0)',
+      plot_bgcolor:'rgba(0,0,0,0)',
+      font:{family:'ui-monospace, SF Mono, Courier New, monospace', size:11, color:'#4B5B6B'},
+      xaxis:{title:'Year', gridcolor:'#E4DFD1', zeroline:false},
+      yaxis:{title:{text:yTitle, standoff:Y_TITLE_STANDOFF}, gridcolor:'#E4DFD1', zeroline:false}
+    };
+  }
+  function plotConfig(){ return {displayModeBar:false, responsive:true}; }
+
+  // ---------- UI wiring ----------
+  const els = {
+    kappa: document.getElementById('kappa'),
+    amp1: document.getElementById('amp1'),
+    amp2: document.getElementById('amp2'),
+  };
+  const labels = {
+    kappa: document.getElementById('v-kappa'),
+    amp1: document.getElementById('v-amp1'),
+    amp2: document.getElementById('v-amp2'),
+  };
+  const DEFAULTS = { kappa:1.065, amp1:0.10, amp2:0.04 };
+
+  function refreshLabels(){
+    labels.kappa.textContent = parseFloat(els.kappa.value).toFixed(3);
+    labels.amp1.textContent = parseFloat(els.amp1.value).toFixed(3);
+    labels.amp2.textContent = parseFloat(els.amp2.value).toFixed(3);
+  }
+  Object.values(els).forEach(el => el.addEventListener('input', refreshLabels));
+
+  function currentParams(){
+    return {
+      kappa: parseFloat(els.kappa.value),
+      g_amplitude_1: parseFloat(els.amp1.value),
+      g_amplitude_2: parseFloat(els.amp2.value)
+    };
+  }
+
+  const statusEl = document.getElementById('status');
+  function runAndRender(){
+    statusEl.textContent = 'computing…';
+    statusEl.classList.add('busy');
+    document.getElementById('run-btn').disabled = true;
+    setTimeout(()=>{
+      const t0 = performance.now();
+      const params = currentParams();
+      const sim = runSimulation(params);
+      const proc = postProcess(sim);
+      renderPlots(sim, proc);
+      const dt = (performance.now()-t0).toFixed(0);
+      statusEl.classList.remove('busy');
+      statusEl.textContent = sim.n_months + ' months simulated in ' + dt + ' ms';
+      document.getElementById('run-btn').disabled = false;
+    }, 20);
+  }
+
+  document.getElementById('run-btn').addEventListener('click', runAndRender);
+  document.getElementById('reset-btn').addEventListener('click', ()=>{
+    els.kappa.value = DEFAULTS.kappa;
+    els.amp1.value = DEFAULTS.amp1;
+    els.amp2.value = DEFAULTS.amp2;
+    refreshLabels();
+    runAndRender();
+  });
+
+  refreshLabels();
+  runAndRender();
+})();
+</script>
+</body>
+</html>

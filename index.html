@@ -1,0 +1,683 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The housing cycle as a travelling wave</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  /* Layout: one 1040px column, with text, figures and tables all full width; the animation under the introduction; a findings grid; numbers in a mono face, aligned in columns; the equations as outlines made with LaTeX, in the paper's fonts */
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --ink: #16202c;
+    --muted: #586375;
+    --line: #d8dee7;
+    --accent: #1f5fae;
+    --accent-soft: #e6eef9;
+    --prior: #efeef8;
+    --measured: #e6f2ec;
+    --plate: #ffffff;
+    --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10151c;
+      --surface: #171e27;
+      --ink: #e4e9f0;
+      --muted: #9aa5b5;
+      --line: #29323f;
+      --accent: #86b5f0;
+      --accent-soft: #1a2739;
+      --prior: #1f2033;
+      --measured: #15271f;
+      --plate: #ffffff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10151c;
+    --surface: #171e27;
+    --ink: #e4e9f0;
+    --muted: #9aa5b5;
+    --line: #29323f;
+    --accent: #86b5f0;
+    --accent-soft: #1a2739;
+    --prior: #1f2033;
+    --measured: #15271f;
+    --plate: #ffffff;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding-block: 48px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    gap: 56px;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+    text-wrap: balance;
+    margin: 0;
+  }
+  h1 { font-size: clamp(1.9rem, 1.3rem + 2.4vw, 2.8rem); font-weight: 700; letter-spacing: -0.01em; }
+  h2 { font-size: 1.6rem; font-weight: 600; }
+  h3 { font-size: 1.1rem; font-weight: 600; }
+  p { margin: 0; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  .eyebrow {
+    font-family: var(--font-data);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h2.section-label {
+    font-family: var(--font-data);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .lede { font-size: 1.15rem; color: var(--ink); }
+  .note { color: var(--muted); font-size: 0.92rem; }
+
+  header.hero { display: grid; gap: 40px; }
+  .hero-text { display: grid; gap: 18px; min-width: 0; }
+  .subtitle { font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; color: var(--muted); }
+  ul.links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 0.95rem; }
+  /* The animation is centred under the introduction. 70vh wide is about 91vh high, so all of it fits on the screen */
+  .hero-media { width: min(100%, 720px, 70vh); margin-inline: auto; }
+  .hero-media video {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    background: var(--plate);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+
+  .disclaimer, .aside {
+    border-left: 3px solid var(--accent);
+    padding: 2px 0 2px 14px;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .findings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .finding { background: var(--surface); padding: 20px; display: grid; gap: 8px; align-content: start; min-width: 0; box-sizing: border-box; flex: 1 1 280px; }
+  .finding .figure {
+    font-family: var(--font-data);
+    font-size: 1.7rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+  .finding p { font-size: 0.93rem; }
+  .finding .label { font-weight: 600; font-size: 0.95rem; }
+
+  section { display: grid; gap: 20px; }
+  section > .head { display: grid; gap: 8px; }
+  section > .head > .prose + .prose { margin-top: 0.4em; }
+
+  figure { margin: 0; display: grid; gap: 10px; }
+  figure img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    background: var(--plate);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  figcaption { color: var(--muted); font-size: 0.9rem; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  caption {
+    text-align: left;
+    padding: 12px 14px 0;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  th, td { padding: 8px 14px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th {
+    font-family: var(--font-data);
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  tbody td { border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.n { font-family: var(--font-data); }
+  tr.group th {
+    text-align: left;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+    padding-top: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  tr.key td { font-weight: 600; }
+
+  /* The framework at a glance: three tinted columns, as in the paper's overview */
+  .table-wrap.glance-wrap { background: transparent; border: 0; }
+  table.glance { border-collapse: separate; border-spacing: 8px; min-width: 720px; }
+  table.glance caption { padding: 0 8px 4px; }
+  table.glance thead th { border-bottom: 0; text-align: center; padding: 4px 8px 0; }
+  table.glance td.prior,
+  table.glance td.model,
+  table.glance td.measured {
+    white-space: normal;
+    text-align: center;
+    vertical-align: middle;
+    width: 33%;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  table.glance td.prior { background: var(--prior); }
+  table.glance td.model { background: var(--accent-soft); }
+  table.glance td.measured { background: var(--measured); }
+  table.glance .name { display: block; font-size: 1.05rem; font-weight: 500; }
+  table.glance .sub { display: block; color: var(--muted); font-size: 0.86rem; }
+
+  /* The equations take the colour and size of the text around them; the sizes below are from LaTeX */
+  .tex { display: inline-block; overflow: visible; }
+  .keep { white-space: nowrap; }
+  .eq-zeta { width: 6.999em; height: 1.2em; vertical-align: -0.3em; }
+  .eq-logprice { width: 5.463em; height: 1.066em; vertical-align: -0.233em; }
+  .eq-advection { width: 7.957em; height: 1.013em; vertical-align: -0.18em; }
+  .eq-ratio { width: 4.13em; height: 1.2em; vertical-align: -0.3em; }
+  .eq-kappa1 { width: 1.17em; height: 0.697em; vertical-align: -0.18em; }
+  .eq-kappa2 { width: 1.17em; height: 0.697em; vertical-align: -0.18em; }
+  .eq-replicator { width: 7.723em; height: 1.2em; vertical-align: -0.3em; }
+  .eq-index { width: 5.348em; height: 1.309em; vertical-align: -0.3em; }
+  .eq-time { width: 5.37em; height: 1.2em; vertical-align: -0.3em; }
+  .eq-T { width: 0.868em; height: 0.82em; vertical-align: 0em; }
+  .eq-span { width: 1.611em; height: 0.859em; vertical-align: 0em; }
+  .eq-logodds { width: 9.617em; height: 1.44em; vertical-align: -0.42em; }
+  .eq-s { width: 0.562em; height: 0.517em; vertical-align: 0em; }
+  .eq-kappa { width: 0.691em; height: 0.517em; vertical-align: 0em; }
+  .eq-growth { width: 11.362em; height: 3.111em; vertical-align: -2.039em; }
+  .equation {
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 16px 18px;
+    font-size: 1.3rem;
+    line-height: 1;
+    text-align: center;
+    overflow-x: auto;
+  }
+
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  .two-col > * { min-width: 0; display: grid; gap: 12px; align-content: start; }
+  ul.points, ol.points { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; }
+  ol.points li::marker { font-family: var(--font-data); color: var(--muted); }
+  dl.method { margin: 0; display: grid; grid-template-columns: minmax(120px, 190px) 1fr; border-top: 1px solid var(--line); }
+  dl.method dt, dl.method dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  dl.method dt { font-weight: 600; padding-right: 16px; }
+  dl.method dd { color: var(--ink); min-width: 0; }
+  @media (max-width: 560px) {
+    dl.method { grid-template-columns: 1fr; }
+    dl.method dt { border-bottom: 0; padding-bottom: 0; }
+  }
+  footer { color: var(--muted); font-size: 0.9rem; display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 20px; }
+  .copyright { display: grid; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
+</style>
+
+<main class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Working paper · Christopher Beech</p>
+      <h1>The housing cycle as a travelling wave of relative growth through the price distribution</h1>
+      <p class="subtitle">Evidence from England and Wales</p>
+      <p class="lede prose">House prices in England and Wales do not rise together. In each cycle since 1995, the fastest relative growth starts among the highest-priced homes and travels down to the lowest-priced. The paper documents this travelling wave in Land Registry sales from 1995 to 2026, models it as a ridge of excess growth moving through a log-logistic price distribution, and proposes why it moves and how the cycle ends.</p>
+      <ul class="links">
+        <li><a href="https://github.com/chris-beech-housing/housing-cycle-travelling-wave/blob/main/The%20housing%20cycle%20as%20a%20travelling%20wave%20of%20relative%20growth%20through%20the%20price%20distribution.pdf">Read the paper (PDF)</a></li>
+        <li><a href="https://doi.org/10.5281/zenodo.17841584">doi:10.5281/zenodo.17841584</a></li>
+      </ul>
+      <p class="disclaimer">The claims are offered as falsifiable hypotheses. The data cover parts of two cycles and one crash, so later cycles will test them.</p>
+    </div>
+    <figure class="hero-media">
+      <video id="wave-video" src="Figures/travelling-wave.mp4" width="960" height="1248" muted loop playsinline controls preload="auto" aria-label="Animation of the travelling wave, one frame a month: annual growth by quantile, relative growth, and each decile's relative price index"></video>
+      <figcaption>One frame a month. Top: each quantile’s annual growth, which rises and falls with the boom and bust. Middle: relative growth, the same less its value-weighted mean, where the wave travels down. Bottom: each decile’s relative price index.</figcaption>
+    </figure>
+  </header>
+
+  <section aria-labelledby="findings-h">
+    <h2 id="findings-h" class="section-label">What the paper finds</h2>
+    <div class="findings">
+      <div class="finding">
+        <div class="figure">64–92%</div>
+        <p class="label">Leadership moves down the distribution</p>
+        <p>Within a six-year window of each cycle, and in every representation, leadership in growth moved down the price ordering in 64–92% of the months in which it moved, by a median of one to three and a half segments a month.</p>
+      </div>
+      <div class="finding">
+        <div class="figure">1.19 → 0.936</div>
+        <p class="label">The wave slowed far less than growth did</p>
+        <p>The tracked peak’s median rate in log-odds a year, over the 324 of 325 windows where a straight line fits well in both cycles. On every measure the first cycle’s rate was only 13 to 35% higher, while aggregate drift was about 4.5 times higher, one of three features that favour an endogenous wave.</p>
+      </div>
+      <div class="finding">
+        <div class="figure">≈ 17 years</div>
+        <p class="label">The traversal sets the length of the cycle</p>
+        <p>The time to cross the distribution’s resolvable span at the average rate. With a crash and recovery, that is a cycle of 18 to 19 years; the UK’s last three major corrections were 16 and 18 years apart.</p>
+      </div>
+      <div class="finding">
+        <div class="figure">1.15</div>
+        <p class="label">Relative growth accumulated at the bottom before 2008</p>
+        <p>The lowest decile’s relative price index at its peak in March 2007, measured from 1996. It has been back above the mean since October 2025.</p>
+      </div>
+      <div class="finding">
+        <div class="figure">−0.14 vs −0.10</div>
+        <p class="label">The 2008 correction was largest at the bottom</p>
+        <p>The low point of the smoothed annual log return at the lowest and highest deciles. Returns turned negative first at the bottom, in February and March 2008, and last at the top, in July.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="framework-h">
+    <div class="head">
+      <p class="eyebrow">The framework</p>
+      <h2 id="framework-h">Four layers, in increasing order of conjecture</h2>
+      <p class="prose">The idea comes from Ricardo’s Law of Rent. As poorer land is brought into use, rent on the previously marginal land rises from zero, while rent on better land rises by the same amount, and so by a smaller proportion: the fastest relative growth moves down the ranking of land quality. Today location plays that role. Prices sit on a land value gradient that runs from prime locations, where land is most of the value, down to the margin, where land is worth nothing and the price should be the rebuild cost alone. The paper ranks homes by price per square metre as a proxy for their place on that gradient.</p>
+    </div>
+    <ol class="points">
+      <li><strong>An empirical regularity.</strong> Relative growth leadership moves from high to low through the price distribution. Compounded, it gives a relative price index in the same order, the highest decile rising first and the lowest last. Largely testable within a partial cycle.</li>
+      <li><strong>A travelling wave model.</strong> The propagation is a ridge of excess growth carried down the distribution at an average rate κ, and the wave peak’s position marks the phase of the cycle. Largely testable within a partial cycle.</li>
+      <li><strong>A candidate economic mechanism.</strong> Buyers seeking value bid up the segment just below the wave, and lenders extrapolating realised growth finance them, so lending shares move with the relative price index. The credit side needs lending data by price segment.</li>
+      <li><strong>A hypothesis about how the cycle ends.</strong> As the wave reaches the margin, the mortgages that finance purchases there rest on the residual of price over rebuild cost, not on land value. If lenders and buyers respond once prices there become unsustainable, the correction begins at the margin, is largest there and is smallest at the top. Testing it needs a completed cycle.</li>
+    </ol>
+    <div class="table-wrap glance-wrap">
+      <table class="glance">
+        <caption>The framework at a glance: each row links an earlier idea (left) to the model (centre) and what the data show (right)</caption>
+        <thead>
+          <tr><th>Prior idea</th><th>Model</th><th>Measured</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="prior"><span class="name">Fisk</span><span class="sub">the log-logistic distribution</span></td>
+            <td class="model"><span class="name"><svg class="tex eq-zeta" role="img" aria-label="zeta equals ell minus mu, over s"><use href="#eq-zeta"/></svg></span><span class="sub">the standardised log-price</span></td>
+            <td class="measured"><span class="name"><svg class="tex eq-logprice" role="img" aria-label="ell equals mu plus s times z"><use href="#eq-logprice"/></svg></span><span class="sub">monthly fits, R² ≥ 0.97</span></td>
+          </tr>
+          <tr>
+            <td class="prior"><span class="name">Ricardo</span><span class="sub">relative growth moves down</span></td>
+            <td class="model"><span class="name"><svg class="tex eq-advection" role="img" aria-label="the t derivative of r, minus kappa times the z derivative of r, equals zero"><use href="#eq-advection"/></svg></span><span class="sub">ridge advection, <svg class="tex eq-ratio" role="img" aria-label="kappa equals delta over tau"><use href="#eq-ratio"/></svg></span></td>
+            <td class="measured"><span class="name"><svg class="tex eq-kappa1" role="img" aria-label="kappa 1"><use href="#eq-kappa1"/></svg> 1.19 · <svg class="tex eq-kappa2" role="img" aria-label="kappa 2"><use href="#eq-kappa2"/></svg> 0.936</span><span class="sub">local, mostly downward</span></td>
+          </tr>
+          <tr>
+            <td class="prior"><span class="name">Hofbauer · Cagan</span><span class="sub">replicator · adaptive expectations</span></td>
+            <td class="model"><span class="name"><svg class="tex eq-replicator" role="img" aria-label="the t derivative of f equals f times the difference between g and g bar"><use href="#eq-replicator"/></svg></span><span class="sub">accounting · learning · Bayes</span></td>
+            <td class="measured"><span class="name">relative price index, <svg class="tex eq-index" role="img" aria-label="f over f zero equals e to the power C"><use href="#eq-index"/></svg></span><span class="sub">ordered cascade, top to bottom</span></td>
+          </tr>
+          <tr>
+            <td class="prior"><span class="name">Ricardo · Hoyt</span><span class="sub">the margin binds · 18-year cycle</span></td>
+            <td class="model"><span class="name"><svg class="tex eq-time" role="img" aria-label="T equals delta z over kappa"><use href="#eq-time"/></svg></span><span class="sub">the traversal ends at the margin</span></td>
+            <td class="measured"><span class="name"><svg class="tex eq-T" role="img" aria-label="T"><use href="#eq-T"/></svg> ≈ 17 years · <svg class="tex eq-span" role="img" aria-label="delta z"><use href="#eq-span"/></svg> = 18.4</span><span class="sub">2008 fall largest at the margin</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="data-h">
+    <div class="head">
+      <h2 id="data-h">What was measured</h2>
+    </div>
+    <dl class="method">
+      <dt>Sales</dt>
+      <dd>HM Land Registry Price Paid Data for England and Wales from 1995 to 2026: standard (Category A) sales of houses and flats. For price per square metre, they are matched to Energy Performance Certificates for floor area. The latest month is left out as incomplete.</dd>
+      <dt>Prices</dt>
+      <dd>Each price includes Stamp Duty at historical rates. In valuation, land is the residual, and, as Adam Smith wrote, a buyer weighs price and tax together.</dd>
+      <dt>Ordering</dt>
+      <dd>Price per square metre, as a proxy for a home’s position on the land value gradient; the proxy is for order only. Ordered by price, the pattern is the same.</dd>
+      <dt>Segments</dt>
+      <dd>Each month, sales are ranked into deciles, or into 317 equal-count quantiles to match the 317 Local Authorities, and each bin’s median is taken. The analysis is repeated by Local Authority, by region and by property type.</dd>
+      <dt>Growth</dt>
+      <dd>The annual log return of each segment’s median, smoothed by a 13-month symmetric moving average, and its rank among the segments. Annual returns trail prices by about six months.</dd>
+      <dt>Cycles</dt>
+      <dd>A cycle starts at its trough, the month in which any decile’s annual return first turns positive after a correction. The second cycle starts in August 2009.</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="wave-h">
+    <div class="head">
+      <p class="eyebrow">The empirical regularity</p>
+      <h2 id="wave-h">Relative growth starts at the top and travels down</h2>
+      <p class="prose">Despite different growth rates in the two cycles, the fastest relative growth moves predominantly down the price distribution. Either side of its passage through the middle deciles, the growth ranks are ordered by price: the highest decile fastest before, the lowest decile fastest after.</p>
+      <p class="prose">In the first cycle the highest decile led again from 2007, while the wave was still at the bottom; this return to the top is outside the model. In the second, the fastest growth started at the highest decile from 2010 and moved down. The race for space interrupted it in 2021–23, when buyers’ preference for more space after the COVID-19 lockdowns put the fastest growth in higher deciles.</p>
+      <p class="prose">The pattern is not an artefact of aggregation. It appears by Local Authority and by the same number of quantiles, ordered by price and by price per square metre, smoothed and unsmoothed.</p>
+    </div>
+    <figure>
+      <img src="Figures/decile-growth.png" width="2400" height="1736" alt="Two panels from 1996 to 2026. Top: the smoothed annual log return of each decile's median price per square metre, peaking near 0.35 for the lowest decile in 2004 and falling to about minus 0.14 in 2009. Bottom: a heat map of each decile's growth rank, highest decile at the top. A band of fastest growth in dark red runs diagonally from the highest decile in 1996 to 2000 down to the lowest decile in 2003 to 2007, returns to the top from 2007, and runs down again from the highest decile in 2010 to 2014 to the lowest from 2019, broken by the race for space in 2021 to 2023.">
+      <figcaption>Top: the annual log return of each decile’s monthly median price per square metre, smoothed. Bottom: each decile’s growth rank, highest decile at the top; the fastest-growing decile is dark red and the slowest dark blue.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <caption>Leadership moves in small steps, mostly down: the top 10% of growth ranks in the base windows</caption>
+        <thead>
+          <tr><th>Cycle</th><th>Months it moved</th><th>Share down</th><th>Median step (segments a month, negative is down)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th colspan="4">Local Authority, by price</th></tr>
+          <tr><td>First</td><td class="n">72</td><td class="n">73.6%</td><td class="n">−2.52</td></tr>
+          <tr><td>Second</td><td class="n">72</td><td class="n">63.9%</td><td class="n">−2.38</td></tr>
+          <tr class="group"><th colspan="4">Local Authority, by price per square metre</th></tr>
+          <tr><td>First</td><td class="n">72</td><td class="n">72.2%</td><td class="n">−3.00</td></tr>
+          <tr><td>Second</td><td class="n">72</td><td class="n">63.9%</td><td class="n">−2.58</td></tr>
+          <tr class="group"><th colspan="4">Quantile, by price</th></tr>
+          <tr><td>First</td><td class="n">60</td><td class="n">81.7%</td><td class="n">−2.80</td></tr>
+          <tr><td>Second</td><td class="n">71</td><td class="n">64.8%</td><td class="n">−1.94</td></tr>
+          <tr class="group"><th colspan="4">Quantile, by price per square metre</th></tr>
+          <tr><td>First</td><td class="n">49</td><td class="n">91.8%</td><td class="n">−3.38</td></tr>
+          <tr><td>Second</td><td class="n">58</td><td class="n">69.0%</td><td class="n">−1.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note prose">The base windows are August 1999 to August 2005 and December 2013 to December 2019, 73 months each. A symmetric process such as diffusion, which is also local, would move leadership up and down equally often. The windows were chosen as downward traversals, so 50% is a lower benchmark rather than a strict null. The median step is at most about 1.1% of the ordering. Local Authorities are ordered by their median price over the 12 months before each window starts.</p>
+  </section>
+
+  <section aria-labelledby="regions-h">
+    <div class="head">
+      <p class="eyebrow">By region</p>
+      <h2 id="regions-h">The same descent within each region, and a cascade across regions in price order</h2>
+      <p class="prose">The downward propagation appears within each region, not just nationally. With the regions ordered by median price there is also a cascade across them: the lower a region’s prices, the later its wave’s traversal and the later its return to the top, from about 2005 in London to 2008 in the North West and North East. The North West holds some of the lowest-priced Local Authorities nationally, such as Burnley, Pendle and Hyndburn, and its first descent was still progressing until 2008, just before the crash.</p>
+      <p class="aside">The ripple effect, in which growth spreads out from London, has been documented since the early 1990s. The paper suggests it can be read as the geographic projection of the wave through the price distribution, with regions ordered by price. Its mechanism acts between adjacent price segments, not between places.</p>
+    </div>
+    <figure>
+      <img src="Figures/regions.png" width="2400" height="1736" alt="Five heat maps of growth rank by decile from 1996 to 2010, for London, the South East, the East Midlands, the North West and the North East, each with its highest decile at the top. To varying degrees, the fastest growth, in dark red, moves from the highest decile down to the lowest in every region. It settles on the lowest decile from about 2001 in London and the South East, 2003 in the East Midlands and 2004 to 2005 in the North West and North East. It returns to the top decile from about 2005 in London, 2006 in the South East, 2007 in the East Midlands and 2008 in the North West and North East.">
+      <figcaption>Growth rank by decile within selected regions, to 2010, the regions arranged by descending median price. The descent is visible to varying degrees in each. All regions are in the Supplementary Material.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="index-h">
+    <div class="head">
+      <p class="eyebrow">The relative price index</p>
+      <h2 id="index-h">Compounded, relative growth lifts each decile in turn, the lowest last</h2>
+      <p class="prose">The relative price index is each decile’s price growth since the start of the cycle, against the value-weighted mean. By accounting it is also the decile’s share of the value of sales, relative to its share at the start of the cycle. It starts with the first annual return, in 1996, and restarts at the August 2009 trough.</p>
+      <p class="prose">In the first cycle the deciles peak in turn, from the highest to the lowest. Around 2005 every decile is close to the mean. The order then inverts, and by 2007 the lowest decile is furthest above it, peaking at 1.15 in March 2007. In the second cycle the order is the same, apart from the race for space, but the spread across deciles is smaller. The race for space set the lowest decile’s index back by over three years. It has been back above the mean since October 2025.</p>
+    </div>
+    <figure>
+      <img src="Figures/relative-price-index.png" width="2400" height="1736" alt="Ten lines from 1996 to 2026 showing each decile's relative price index against a dashed line at 1, restarting in August 2009. In the first cycle the highest decile peaks first, near 1.19 in 2001, and the lowest last, rising from about 0.71 in 2003 to 1.15 in 2007. In the second cycle the highest decile peaks near 1.15 in 2015 and the lowest falls to about 0.88 in 2017; by 2026 the lower deciles are just above 1 and the highest has fallen to about 0.96.">
+      <figcaption>Each decile’s relative price index against the value-weighted mean (dashed line), from the unsmoothed 12-month log return, aggregated from the 317 quantiles. The index restarts at the August 2009 trough.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="model-h">
+    <div class="head">
+      <p class="eyebrow">The travelling wave model</p>
+      <h2 id="model-h">A ridge of excess growth carried down a log-logistic distribution</h2>
+      <p class="prose">Each month, log-prices across the 317 quantiles lie close to a straight line in log-odds, <span class="keep"><svg class="tex eq-logodds" role="img" aria-label="z equals the log of q over 1 minus q"><use href="#eq-logodds"/></svg>,</span> with R² of at least 0.982 for price and 0.971 for price per square metre. Kurtosis near 4.2, against 3 for a Gaussian, puts them close to the logistic, so prices are close to log-logistic, a distribution known in economics as the Fisk distribution. The slope <span class="keep"><svg class="tex eq-s" role="img" aria-label="s"><use href="#eq-s"/></svg>,</span> the Gini coefficient of that distribution, measures how far apart expensive and cheap homes are.</p>
+      <p class="prose">Growth then splits exactly into three terms. Drift is common to every segment, and the tilt changes the slope; neither has an interior maximum. The ridge is each segment’s movement against the logistic profile. Its maximum, followed from month to month, is the tracked peak, the paper’s estimate of the wave peak.</p>
+    </div>
+    <div class="equation"><svg class="tex eq-growth" role="img" aria-label="g equals mu dot, the drift, plus s dot times zeta, the tilt, plus s times zeta dot, the ridge"><use href="#eq-growth"/></svg></div>
+    <p class="prose">In the idealised model the ridge keeps its shape and moves down the log-odds at a constant rate, so it satisfies the advection equation <span class="keep"><svg class="tex eq-advection" role="img" aria-label="the t derivative of r, minus kappa times the z derivative of r, equals zero"><use href="#eq-advection"/></svg>.</span> In quantiles, steady motion in log-odds traces a logistic curve, the descending sigmoid of the decile chart: the wave peak lingers in the tails because each step in log-odds spans fewer quantiles there, not because it slows. Each cycle’s rate <svg class="tex eq-kappa" role="img" aria-label="kappa"><use href="#eq-kappa"/></svg> is the size of the slope of a straight line fitted to the tracked peak. The peak moves unevenly within a cycle, so <svg class="tex eq-kappa" role="img" aria-label="kappa"><use href="#eq-kappa"/></svg> is an average rather than a constant speed.</p>
+    <figure>
+      <img src="Figures/ridge-tracked.png" width="2400" height="1736" alt="A heat map of the growth ridge across log-odds from minus 4.8 to 4.8, from 1996 to 2026, red above trend and blue below, with the tracked peak as a black line. In the first cycle the peak descends from the top in 1996 to the bottom by 2005, pausing near 3 in 1998 to 2000, and a deep red band sits over the bottom from 2004 to 2008. After the August 2009 restart it stays at or near the top until late 2014, apart from a dip in 2010 to 2011, then descends to about minus 3.7 by early 2020. It rises to about minus 2 during 2020, jumps to about 1.7 in 2021 with the race for space, then descends to about minus 3 by late 2023 and to the bottom edge in 2025. From late 2025 it climbs again, drawn faint because those months are censored.">
+      <figcaption>The growth ridge at 317-quantile resolution: the growth residual against a logistic fit to its flanks, above trend in red and below in blue. The tracked peak is in black, faint where censored, and restarts at the August 2009 trough. Dotted lines mark the base windows. The climb from late 2025 is censored: falling growth in London’s top tail bends the growth profile above its flank fit, and the lowest quantiles grow fastest.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <caption>The wave peak in the base windows, by measure</caption>
+        <thead>
+          <tr><th>Statistic</th><th>Fastest-growing 10%, deciles</th><th>Fastest-growing 10%, 317 quantiles</th><th>Tracked peak</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th colspan="4">Rate κ (log-odds a year)</th></tr>
+          <tr><td>First cycle</td><td class="n">1.19</td><td class="n">1.17</td><td class="n">1.25</td></tr>
+          <tr><td>Second cycle</td><td class="n">1.06</td><td class="n">0.96</td><td class="n">0.93</td></tr>
+          <tr class="key"><td>Ratio, first to second</td><td class="n">1.13</td><td class="n">1.22</td><td class="n">1.35</td></tr>
+          <tr class="group"><th colspan="4">Kendall’s τ, how steadily it moved down (−1 would be every month)</th></tr>
+          <tr><td>First cycle</td><td class="n">−0.90</td><td class="n">−0.95</td><td class="n">−0.98</td></tr>
+          <tr><td>Second cycle</td><td class="n">−0.91</td><td class="n">−0.80</td><td class="n">−0.83</td></tr>
+          <tr class="group"><th colspan="4">Traversal time T (years)</th></tr>
+          <tr><td>First cycle</td><td class="n">15.5</td><td class="n">15.7</td><td class="n">14.7</td></tr>
+          <tr><td>Second cycle</td><td class="n">17.4</td><td class="n">19.1</td><td class="n">19.8</td></tr>
+          <tr class="group"><th colspan="4">Aggregate drift (a year)</th></tr>
+          <tr><td>First cycle</td><td class="n">0.141</td><td class="n">0.141</td><td class="n">0.141</td></tr>
+          <tr><td>Second cycle</td><td class="n">0.032</td><td class="n">0.031</td><td class="n">0.031</td></tr>
+          <tr class="key"><td>Ratio, first to second</td><td class="n">4.48</td><td class="n">4.52</td><td class="n">4.52</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note prose">In the second cycle the ridge was weaker, with an amplitude of at least 2.8 percentage points a year against at least 6.9 in the first, so every measure of its peak moves more erratically. The paper reports no standard errors for κ: each month’s position rests on 24 months of price changes, so a 73-month window holds only about three non-overlapping blocks.</p>
+  </section>
+
+  <section aria-labelledby="time-h">
+    <div class="head">
+      <p class="eyebrow">Cycle time</p>
+      <h2 id="time-h">The span of the distribution and the wave’s rate set the length of the cycle</h2>
+      <p class="prose">A traversal lasts as long as the wave peak takes to cross the price distribution, <span class="keep"><svg class="tex eq-time" role="img" aria-label="T equals delta z over kappa"><use href="#eq-time"/></svg>.</span> The span is set by where the data can be resolved. Between quantiles 10⁻⁴ and 1 − 10⁻⁴, a tail bin holds a median of seven to eight sales a month in the full Price Paid Data, the finest resolution at which it typically holds several. That span is 18.4 in log-odds, and each further factor of ten would add about 4.3 years to the crossing.</p>
+      <p class="prose">At the average of the two cycles’ median rates, about 1.065 log-odds a year, the crossing takes about 17 years. The base windows give about 15 years for the first cycle and 17 to 20 for the second. With the crash and recovery adding a year or two, as from spring 2008 to the August 2009 trough, a 17-year crossing implies a cycle of 18 to 19 years. The UK’s major housing corrections, in 1973, 1989–90 and 2007–08, were 16 and 18 years apart. This is a consistency result, not a precise prediction, and the 17 years is fixed by transaction density rather than by fit to the earlier literature.</p>
+      <p class="prose">The months when the peak is out of sight fit the same rates. In the first cycle the tracked peak sat at the lower edge from 2005 to late 2008, almost four years, close to the time the wave peak needs at that cycle’s rate to cross from the edge of the observed range to the bottom of the span. In the second, apart from March 2010 to April 2011, it sat at or near the upper edge until November 2014, five and a quarter years after the trough, against about 5.3 years at that cycle’s rate.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption>Traversal time at the average rate, by where the span is cut</caption>
+        <thead>
+          <tr><th>Lowest quantile resolved</th><th>Span Δz (log-odds)</th><th>Traversal time T (years)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>10⁻³</td><td class="n">13.8</td><td class="n">≈ 13</td></tr>
+          <tr class="key"><td>10⁻⁴, the paper’s span</td><td class="n">18.4</td><td class="n">≈ 17</td></tr>
+          <tr><td>10⁻⁵</td><td class="n">23.0</td><td class="n">≈ 22</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="mechanism-h">
+    <div class="head">
+      <p class="eyebrow">The economic mechanism</p>
+      <h2 id="mechanism-h">The proposal: value-seeking buyers move the wave, and lenders follow realised growth</h2>
+      <p class="prose">The paper proposes that buyers seeking value move the wave. Where relative growth has lifted a segment’s price above the log-logistic fit, the segment just below becomes the best value. Buyers bid it up, closing that gap and opening the next one down. No gap opens above, where segments have already had their growth. If the excess reappears one step lower after a response lag, the ridge obeys the advection equation with <span class="keep"><svg class="tex eq-ratio" role="img" aria-label="kappa equals delta over tau"><use href="#eq-ratio"/></svg>,</span> the value-seeking step over the lag. The downward step is a behavioural assumption, not a result.</p>
+      <p class="prose">By accounting alone, each segment’s share of the value of sales obeys the replicator equation of evolutionary game theory, <span class="keep"><svg class="tex eq-replicator" role="img" aria-label="the t derivative of f equals f times the difference between g and g bar"><use href="#eq-replicator"/></svg>:</span> segments growing faster than the value-weighted mean gain share at the expense of the rest. Compounded from the start of the cycle, a segment’s share relative to its start is its relative price index.</p>
+      <p class="prose">Most purchases are credit-financed, so the market clears where buyers meet the credit that lenders extend. The paper hypothesises that lenders extrapolate each segment’s realised growth, as in Cagan’s adaptive expectations, so that lending shares move with the relative price index and travel with the wave. Testing this needs lending by price segment, which is not available from the Bank of England or UK Finance.</p>
+      <p class="prose">The replicator equation is also formally identical to Bayesian updating: the value share is the market’s estimate of where value lies along the distribution, and relative growth is the evidence. Under certain conditions, credit allocated towards the fastest-growing segments follows the same dynamics. This is an interpretation, not further evidence.</p>
+      <p class="prose">Land is the largest share of value at the top of the distribution, so a rise in land values moves prices most there, which the paper proposes as the reason the ridge starts at the top in both cycles. New supply does not stop the wave: a location cannot be reproduced, and new homes are priced in the same credit market.</p>
+      <p class="aside">The race for space offers a test. If buyers seek value, a displaced wave peak should resume its descent. It jumped in 2021, then moved back down the distribution, close to its earlier position by late 2023.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="crash-h">
+    <div class="head">
+      <p class="eyebrow">Crash conditions</p>
+      <h2 id="crash-h">The hypothesis: a correction begins at the margin, where land is worth nothing</h2>
+      <p class="prose">The paper proposes that, as the wave progresses, its growth lets lenders extend a growing share of credit towards the margin. The prices that credit supports include a component above rebuild cost that is not land value and cannot be sustained there. When lenders and buyers respond to that mismatch, lending and prices fall together. The mismatch is greatest at the margin and least at the top, where land is the largest share of value, so the correction begins at the margin, is largest there and is smallest at the top.</p>
+      <p class="prose">A ridge of fixed shape would only bring the lowest segments level with the rest. In the first cycle the ridge was strongest at the bottom, so the lowest segments gained more than those above, and the lowest decile’s index rose above the mean, to 1.15, while the wave peak crossed the lower tail. That excess is the accumulation. The paper defines a correction as every decile’s annual log return falling below zero while the lowest decile’s index is above the mean, as in 2008. The shallow fall of 2023, to about −0.03, came while the lowest decile’s index was below the mean, so it was not one.</p>
+      <p class="prose">The paper also hypothesises that the trough resets the margin: the correction ends when prices there are back to rebuild cost alone, and the margin then re-anchors the whole distribution, as the marginal land does in Ricardo. Testing this needs rebuild costs at the margin, which are not available.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption>The 2008 correction: the lowest point of the smoothed annual log return</caption>
+        <thead>
+          <tr><th>Decile</th><th>Annual log return</th></tr>
+        </thead>
+        <tbody>
+          <tr class="key"><td>Lowest</td><td class="n">−0.14</td></tr>
+          <tr><td>Second</td><td class="n">−0.12</td></tr>
+          <tr><td>Ninth</td><td class="n">−0.12</td></tr>
+          <tr><td>Highest</td><td class="n">−0.10</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note prose">Annual returns turned negative first at the lowest deciles, in February and March 2008, and last at the highest, in July. With one observed crash, this is consistent with the mechanism but remains a falsifiable prediction, not an established result.</p>
+  </section>
+
+  <section aria-labelledby="simulation-h">
+    <div class="head">
+      <p class="eyebrow">Simulation</p>
+      <h2 id="simulation-h">Run together, the kinematics and the accounting give the cascade</h2>
+      <p class="prose">The simulation checks what the kinematics and the accounting give when run together. It carries a Gaussian ridge, with a standard deviation of 2 in log-odds, through 317 quantiles at the average rate of 1.065 log-odds a year. The amplitudes, 0.10 and 0.04 a year for the two cycles, are illustrative, in the ratio of those measured. Capital is allocated between segments by the replicator equation. Leadership passes down the deciles, the slope rises as the ridge nears the median and falls after, and capital shares cascade from the highest decile to the lowest. The wave’s steady descent and its speed are built in, and the correction is imposed when each traversal ends, beginning at the margin.</p>
+      <p class="prose">Unlike the data, the lowest decile’s capital share never rises above its start. The excess in the data, the index of 1.15 in 2007, is what the paper calls the accumulation. There is also an <a href="Model%20simulation.html">interactive version</a>.</p>
+    </div>
+    <figure>
+      <img src="Figures/model-simulation.png" width="2400" height="1736" alt="Four panels over about 40 simulated years with two cycles. Annual log returns by decile rise in turn from the highest decile to the lowest before a sharp fall, lowest between years 18 and 19, and a smaller one, lowest at about year 38, after a weaker second cycle. Growth ranks by decile show the fastest growth moving diagonally from top to bottom in each cycle. The slope s rises to about 0.36 as the ridge nears the median and falls back. Each decile's capital share relative to its start cascades from the highest decile, which peaks near 1.2, to the lowest, which dips to about 0.76 and returns to 1 without rising above it.">
+      <figcaption>The simulated travelling wave. From the top: the annual log return by decile, the growth rank by decile, the slope <svg class="tex eq-s" role="img" aria-label="s"><use href="#eq-s"/></svg> of the log-logistic fit, and each decile’s capital share relative to its start (dashed line), blank during each correction.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="discussion-h">
+    <div class="head">
+      <p class="eyebrow">Discussion</p>
+      <h2 id="discussion-h">Why the wave looks endogenous, and why arbitrage does not remove it</h2>
+      <p class="prose">The framework gives a common account of observations that were separate. The ripple effect can be read as the wave seen across regions ordered by price. The 18-year periodicity is consistent with the traversal plus the crash and recovery. The crossing of the lower tail, when the accumulation occurs, corresponds to the winner’s curse that precedes the crash in Fred Harrison’s account.</p>
+    </div>
+    <div class="two-col">
+      <div>
+        <h3>Evidence for an endogenous wave</h3>
+        <ul class="points">
+          <li>It appears nationally, within regions and within property types, so any common cause would have to act along the price dimension within each of them.</li>
+          <li>It survived a severe disruption. The race for space displaced the wave peak, which by late 2023 was back close to its earlier position, faster than the cycle’s average rate.</li>
+          <li>Its rate rises much less than proportionally with aggregate growth: drift was about 4.5 times higher in the first cycle, the rate only 13 to 35% higher. With two cycles, that is a single comparison.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Why arbitrage does not remove it</h3>
+        <ul class="points">
+          <li>There is no short side.</li>
+          <li>Each home is a large, indivisible, credit-financed position, and sales take months and incur Stamp Duty, so moving capital ahead of the wave is slow and costly.</li>
+          <li>Owner-occupiers, the bulk of demand, buy housing services and location, not timing.</li>
+          <li>The ripple effect has been public knowledge for over three decades and persists, which suggests the constraint is structural rather than informational.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="predictions-h">
+    <div class="head">
+      <p class="eyebrow">Predictions</p>
+      <h2 id="predictions-h">Four predictions, fixed as of this version</h2>
+    </div>
+    <ol class="points">
+      <li>The wave peak will again move predominantly down, from the highest quantiles to the lowest, rather than randomly or in reverse. A wave that started at the bottom and worked up would contradict the value-seeking mechanism.</li>
+      <li>The log-logistic structure will hold, and the wave peak will descend roughly linearly in log-odds, tracing the descending sigmoid in deciles. A descent that is not roughly linear would contradict it. On two cycles’ evidence, κ will be lower when aggregate growth is weaker, but by a much smaller proportion.</li>
+      <li>Lending data by price segment, where available, will show lending shares moving with the relative price index, above all at the margin as the accumulation occurs. Lending shares that do not would contradict it.</li>
+      <li>The wave peak is now at the lowest decile. At the second cycle’s rates this traversal would end 17 to 20 years after the August 2009 trough, but the race for space delayed the wave, and the tracked peak cannot follow it to the lowest quantile. So the paper does not date the end. It monitors the lowest decile’s relative price index instead, back above the mean since October 2025, and suggests it will keep rising. A rise well above the mean, as before 2008 (1.15), would reproduce the configuration that preceded that crash. The next correction will begin at the lowest decile, be largest there and be smallest at the highest. A correction that begins elsewhere would contradict the framework, as would a fall in every decile, deeper than that of 2023, while the lowest decile’s index is below the mean.</li>
+    </ol>
+    <p class="note prose">Earlier versions of the paper are on GitHub, so each prediction can be checked against the version that made it.</p>
+  </section>
+
+  <section aria-labelledby="lvt-h">
+    <div class="head">
+      <p class="eyebrow">Land value taxation</p>
+      <h2 id="lvt-h">A land value tax would compress the gradient the wave travels down</h2>
+      <p class="prose">If the framework is correct, housing market crashes are the terminal phase of a structural process, and the harm they cause is in principle addressable. Value-seeking closes the gaps in the price distribution, so prices diverge from land values, which are zero at the margin. A land value tax falls on the land component of value, most where land’s share is largest, so it compresses the after-tax price gradient.</p>
+      <p class="prose">Because the tax is levied on assessed land value, the market has to value land in its own right, and a buyer who bids above that value pays for it in higher future liabilities. At the margin, an assessment that follows the market records the residual of price over rebuild cost as land value and taxes it, so prices there cannot drift far from land value without a rising liability. In inference terms, the tax ties the evidence the market updates on to land value. In the limit of a full tax, prices fall to rebuild cost, growth becomes uniform and the ridge cannot form. The paper does not identify the rate needed in practice. The Georgist claim that land value taxation would suppress the housing cycle is consistent with the framework.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="limits-h">
+    <div class="head">
+      <h2 id="limits-h">Limitations and robustness</h2>
+    </div>
+    <div class="two-col">
+      <div>
+        <h3>Limitations</h3>
+        <ul class="points">
+          <li>The data cover 31¾ years from 1995: parts of two cycles and one crash. The conclusions are falsifiable hypotheses for later cycles, not statistically established results.</li>
+          <li>The return to the top decile from 2007, which appears in every region in price order, is outside the model.</li>
+          <li>Quantile prices follow a changing mix of sales. Price per square metre controls floor area, the wave also appears, more noisily, by Local Authority, whose units cannot move across the ordering, and it appears within each property type.</li>
+          <li>EPCs began in 2008, so earlier sales enter the matched data only where the home later had a certificate, which may favour higher-turnover properties.</li>
+          <li>The credit side of the mechanism needs lending by price segment, and the reset at the trough needs rebuild costs at the margin. Neither is available.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Robustness</h3>
+        <ul class="points">
+          <li>κ₂ &lt; κ₁ on every measure in the base windows. Across 325 windows around them, it holds in every qualifying window at 317 quantiles and in 259 of 296 at deciles, and the two cycles’ interquartile ranges do not overlap on any measure.</li>
+          <li>Median rates over the windows are 1.16 to 1.19 in the first cycle and 0.926 to 0.989 in the second, depending on the measure.</li>
+          <li>Leaving out the tracked peak’s censored months gives about 1.13 and 0.92. Their average falls from 1.065 to about 1.03, which raises the middle traversal time from about 17 to about 18 years.</li>
+          <li>The tracked peak hardly depends on how far it may move in a month: with limits from 0.3 to 3.0 in log-odds, κ₁ is 1.25 to 1.28 and κ₂ 0.93 to 0.96, and each track correlates with the main one at 0.96 or more.</li>
+          <li>In the base windows the tracked peak moves with the fastest-growing 10% of quantiles, with correlations of 0.95 and 0.88 over uncensored months.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Christopher Beech, <em>The housing cycle as a travelling wave of relative growth through the price distribution: evidence from England and Wales</em>, working paper: <a href="https://github.com/chris-beech-housing/housing-cycle-travelling-wave/blob/main/The%20housing%20cycle%20as%20a%20travelling%20wave%20of%20relative%20growth%20through%20the%20price%20distribution.pdf">PDF on GitHub</a>, <a href="https://doi.org/10.5281/zenodo.17841584">doi:10.5281/zenodo.17841584</a>. The price per square metre dataset: <a href="https://github.com/chris-beech-housing/Land-Registry-PPD-EPC-price-per-square-metre">Land-Registry-PPD-EPC-price-per-square-metre</a>.</p>
+    <p>This page summarises the paper. Anthropic’s Claude wrote it under the author’s direction. The paper and its Supplementary Material give the full method and further figures. The full derivations for the economic mechanism are in a separate Mathematical Supplementary Material, beside the paper.</p>
+    <div class="copyright">
+      <p>© Christopher Beech, <a href="https://creativecommons.org/licenses/by/4.0/deed.en">CC BY 4.0 License</a>.</p>
+      <p>Contains HM Land Registry data © Crown copyright and database right 2021. This data is licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.<br>
+      Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026.<br>
+      Source: Office for National Statistics licensed under the Open Government Licence v.3.0.</p>
+    </div>
+  </footer>
+</main>
+
+<!-- The equations, typeset with LaTeX in the paper's fonts and saved as outlines. The text draws each one by its id -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+<!-- \zeta = (\ell - \mu)/s -->
+<symbol id="eq-zeta" viewBox="0 -7.472 58.108 9.963" overflow="visible"><g><g fill="currentColor"><path d="M3.836 .837C3.836 .458 3.646 .249 3.567 .169C3.397-.02 3.208-.08 2.62-.279C1.823-.548 1.664-.598 1.425-.807C1.006-1.186 1.006-1.753 1.006-1.943C1.006-3.487 2.222-5.23 3.228-5.768C3.407-5.589 3.636-5.589 3.836-5.589C4.085-5.589 4.722-5.589 4.722-5.898C4.722-6.147 4.324-6.167 3.925-6.167C3.816-6.167 3.547-6.167 3.288-6.067C3.238-6.187 3.218-6.237 3.218-6.446C3.218-6.585 3.268-6.814 3.268-6.814C3.268-6.894 3.218-6.944 3.148-6.944C2.969-6.944 2.969-6.486 2.969-6.456C2.969-6.286 2.999-6.107 3.078-5.958C2.032-5.43 .458-3.597 .458-1.664C.458-.259 1.365 .04 2.082 .279C2.381 .389 2.401 .389 2.69 .488C2.899 .558 3.308 .697 3.308 1.166C3.308 1.435 3.118 1.823 2.75 1.823C2.491 1.823 2.222 1.704 2.012 1.524C1.943 1.465 1.933 1.455 1.893 1.455C1.843 1.455 1.793 1.494 1.793 1.564C1.793 1.664 2.222 2.042 2.75 2.042C3.367 2.042 3.836 1.405 3.836 .837ZM4.463-5.888C4.384-5.858 4.284-5.808 3.846-5.808C3.636-5.808 3.567-5.808 3.457-5.878C3.606-5.948 3.786-5.948 3.915-5.948C4.244-5.948 4.284-5.938 4.463-5.888Z"/><path d="M15.044-3.457C15.044-3.656 14.855-3.656 14.715-3.656H8.748C8.608-3.656 8.419-3.656 8.419-3.457S8.608-3.258 8.758-3.258H14.705C14.855-3.258 15.044-3.258 15.044-3.457ZM15.044-1.524C15.044-1.724 14.855-1.724 14.705-1.724H8.758C8.608-1.724 8.419-1.724 8.419-1.524S8.608-1.325 8.748-1.325H14.715C14.855-1.325 15.044-1.325 15.044-1.524Z"/><path d="M21.675 2.391C21.675 2.361 21.675 2.341 21.506 2.172C20.26 .917 19.941-.966 19.941-2.491C19.941-4.224 20.32-5.958 21.545-7.203C21.675-7.323 21.675-7.342 21.675-7.372C21.675-7.442 21.635-7.472 21.575-7.472C21.476-7.472 20.579-6.795 19.991-5.529C19.483-4.433 19.364-3.328 19.364-2.491C19.364-1.714 19.473-.508 20.021 .618C20.619 1.843 21.476 2.491 21.575 2.491C21.635 2.491 21.675 2.461 21.675 2.391Z"/><path d="M25.878-.847C25.878-.877 25.848-.966 25.759-.966C25.729-.966 25.719-.956 25.629-.877C24.992-.249 24.623-.1 24.334-.1C23.886-.1 23.726-.618 23.726-1.395C23.726-1.455 23.746-1.913 23.776-1.963C23.796-1.993 23.796-2.012 23.995-2.212C24.802-3.019 26.217-4.702 26.217-6.247C26.217-6.416 26.217-7.024 25.629-7.024C24.802-7.024 24.065-5.38 23.965-5.151C23.487-4.065 23.178-2.899 23.178-1.714L22.411-.986C22.391-.956 22.361-.927 22.361-.887C22.361-.837 22.421-.757 22.481-.757C22.531-.757 22.561-.787 22.84-1.066C22.919-1.136 23.119-1.325 23.198-1.405C23.298-.618 23.587 .12 24.314 .12C24.713 .12 25.061-.11 25.271-.259C25.41-.359 25.878-.747 25.878-.847ZM25.978-6.286C25.978-4.623 24.304-2.879 23.826-2.381C23.846-2.491 24.274-4.702 24.842-5.868C25.111-6.406 25.32-6.804 25.639-6.804C25.978-6.804 25.978-6.446 25.978-6.286Z"/><path d="M35.531-2.491C35.531-2.69 35.342-2.69 35.202-2.69H29.773C29.633-2.69 29.444-2.69 29.444-2.491S29.633-2.291 29.773-2.291H35.202C35.342-2.291 35.531-2.291 35.531-2.491Z"/><path d="M44.278-1.425C44.278-1.524 44.188-1.524 44.159-1.524C44.059-1.524 44.049-1.484 44.019-1.345C43.85-.697 43.67-.11 43.262-.11C42.993-.11 42.963-.369 42.963-.568C42.963-.787 43.083-1.255 43.162-1.604L43.441-2.68C43.471-2.829 43.571-3.208 43.611-3.357C43.66-3.587 43.76-3.965 43.76-4.025C43.76-4.204 43.621-4.294 43.471-4.294C43.421-4.294 43.162-4.284 43.083-3.945L42.614-2.082L42.355-1.066C42.345-1.016 41.867-.11 41.06-.11C40.562-.11 40.323-.438 40.323-.976C40.323-1.265 40.393-1.544 40.462-1.823L40.881-3.497C40.931-3.706 41.03-4.085 41.03-4.134C41.03-4.304 40.911-4.403 40.741-4.403C40.711-4.403 40.432-4.394 40.343-4.045L38.908 1.724C38.878 1.843 38.878 1.883 38.878 1.883C38.878 2.032 38.988 2.152 39.157 2.152C39.366 2.152 39.486 1.973 39.506 1.943C39.546 1.853 39.675 1.335 40.054-.199C40.373 .07 40.821 .11 41.02 .11C41.718 .11 42.106-.339 42.345-.618C42.435-.169 42.804 .11 43.242 .11C43.591 .11 43.82-.12 43.979-.438C44.149-.797 44.278-1.425 44.278-1.425Z"/><path d="M47.462-2.491C47.462-3.268 47.352-4.473 46.804-5.599C46.206-6.824 45.35-7.472 45.25-7.472C45.19-7.472 45.15-7.432 45.15-7.372C45.15-7.342 45.15-7.323 45.34-7.143C46.316-6.157 46.884-4.573 46.884-2.491C46.884-.787 46.515 .966 45.28 2.222C45.15 2.341 45.15 2.361 45.15 2.391C45.15 2.451 45.19 2.491 45.25 2.491C45.35 2.491 46.246 1.813 46.834 .548C47.342-.548 47.462-1.654 47.462-2.491Z"/><path d="M52.88-7.273C52.88-7.382 52.791-7.472 52.681-7.472C52.611-7.472 52.542-7.442 52.512-7.382L49.055 2.112C49.005 2.242 49.005 2.291 49.005 2.291C49.005 2.401 49.095 2.491 49.204 2.491C49.334 2.491 49.364 2.421 49.423 2.252L52.831-7.093C52.88-7.223 52.88-7.273 52.88-7.273Z"/><path d="M57.383-1.544C57.383-1.903 57.194-2.152 57.075-2.271C56.806-2.55 56.517-2.6 56.078-2.69C55.72-2.77 55.321-2.839 55.321-3.288C55.321-3.577 55.56-4.184 56.437-4.184C56.686-4.184 57.184-4.115 57.334-3.726C57.055-3.716 56.855-3.497 56.855-3.278C56.855-3.138 56.945-2.989 57.164-2.989S57.623-3.158 57.623-3.547C57.623-3.995 57.194-4.403 56.437-4.403C55.122-4.403 54.753-3.387 54.753-2.949C54.753-2.172 55.491-2.022 55.779-1.963C56.298-1.863 56.816-1.753 56.816-1.205C56.816-.946 56.586-.11 55.391-.11C55.251-.11 54.484-.11 54.255-.638C54.634-.588 54.883-.887 54.883-1.166C54.883-1.395 54.723-1.514 54.514-1.514C54.255-1.514 53.956-1.305 53.956-.857C53.956-.289 54.524 .11 55.381 .11C56.995 .11 57.383-1.096 57.383-1.544Z"/></g></g></symbol>
+<!-- \ell = \mu + s z -->
+<symbol id="eq-logprice" viewBox="0 -6.919 45.356 8.856" overflow="visible"><g><g fill="currentColor"><path d="M3.626-.847C3.626-.877 3.597-.966 3.507-.966C3.477-.966 3.467-.956 3.377-.877C2.74-.249 2.371-.1 2.082-.1C1.634-.1 1.474-.618 1.474-1.395C1.474-1.455 1.494-1.913 1.524-1.963C1.544-1.993 1.544-2.012 1.743-2.212C2.55-3.019 3.965-4.702 3.965-6.247C3.965-6.416 3.965-7.024 3.377-7.024C2.55-7.024 1.813-5.38 1.714-5.151C1.235-4.065 .927-2.899 .927-1.714L.159-.986C.139-.956 .11-.927 .11-.887C.11-.837 .169-.757 .229-.757C.279-.757 .309-.787 .588-1.066C.667-1.136 .867-1.325 .946-1.405C1.046-.618 1.335 .12 2.062 .12C2.461 .12 2.809-.11 3.019-.259C3.158-.359 3.626-.747 3.626-.847ZM3.726-6.286C3.726-4.623 2.052-2.879 1.574-2.381C1.594-2.491 2.022-4.702 2.59-5.868C2.859-6.406 3.068-6.804 3.387-6.804C3.726-6.804 3.726-6.446 3.726-6.286Z"/><path d="M14.102-3.457C14.102-3.656 13.912-3.656 13.773-3.656H7.805C7.666-3.656 7.476-3.656 7.476-3.457S7.666-3.258 7.815-3.258H13.763C13.912-3.258 14.102-3.258 14.102-3.457ZM14.102-1.524C14.102-1.724 13.912-1.724 13.763-1.724H7.815C7.666-1.724 7.476-1.724 7.476-1.524S7.666-1.325 7.805-1.325H13.773C13.912-1.325 14.102-1.325 14.102-1.524Z"/><path d="M23.133-1.425C23.133-1.524 23.044-1.524 23.014-1.524C22.914-1.524 22.904-1.484 22.874-1.345C22.705-.697 22.526-.11 22.117-.11C21.848-.11 21.818-.369 21.818-.568C21.818-.787 21.938-1.255 22.018-1.604L22.297-2.68C22.326-2.829 22.426-3.208 22.466-3.357C22.516-3.587 22.615-3.965 22.615-4.025C22.615-4.204 22.476-4.294 22.326-4.294C22.277-4.294 22.018-4.284 21.938-3.945L21.47-2.082L21.211-1.066C21.201-1.016 20.722-.11 19.915-.11C19.417-.11 19.178-.438 19.178-.976C19.178-1.265 19.248-1.544 19.318-1.823L19.736-3.497C19.786-3.706 19.886-4.085 19.886-4.134C19.886-4.304 19.766-4.403 19.597-4.403C19.567-4.403 19.288-4.394 19.198-4.045L17.764 1.724C17.734 1.843 17.734 1.883 17.734 1.883C17.734 2.032 17.843 2.152 18.013 2.152C18.222 2.152 18.341 1.973 18.361 1.943C18.401 1.853 18.531 1.335 18.909-.199C19.228 .07 19.676 .11 19.876 .11C20.573 .11 20.962-.339 21.201-.618C21.29-.169 21.659 .11 22.097 .11C22.446 .11 22.675-.12 22.834-.438C23.004-.797 23.133-1.425 23.133-1.425Z"/><path d="M32.835-2.491C32.835-2.69 32.645-2.69 32.506-2.69H29.726V-5.479C29.726-5.619 29.726-5.808 29.527-5.808S29.328-5.619 29.328-5.479V-2.69H26.538C26.399-2.69 26.209-2.69 26.209-2.491S26.399-2.291 26.538-2.291H29.328V.498C29.328 .638 29.328 .827 29.527 .827S29.726 .638 29.726 .498V-2.291H32.506C32.645-2.291 32.835-2.291 32.835-2.491Z"/><path d="M39.56-1.544C39.56-1.903 39.37-2.152 39.251-2.271C38.982-2.55 38.693-2.6 38.254-2.69C37.896-2.77 37.497-2.839 37.497-3.288C37.497-3.577 37.736-4.184 38.613-4.184C38.862-4.184 39.36-4.115 39.51-3.726C39.231-3.716 39.032-3.497 39.032-3.278C39.032-3.138 39.121-2.989 39.34-2.989S39.799-3.158 39.799-3.547C39.799-3.995 39.37-4.403 38.613-4.403C37.298-4.403 36.929-3.387 36.929-2.949C36.929-2.172 37.667-2.022 37.956-1.963C38.474-1.863 38.992-1.753 38.992-1.205C38.992-.946 38.763-.11 37.567-.11C37.428-.11 36.66-.11 36.431-.638C36.81-.588 37.059-.887 37.059-1.166C37.059-1.395 36.9-1.514 36.69-1.514C36.431-1.514 36.132-1.305 36.132-.857C36.132-.289 36.7 .11 37.557 .11C39.171 .11 39.56-1.096 39.56-1.544Z"/><path d="M44.618-1.425C44.618-1.474 44.578-1.524 44.499-1.524C44.409-1.524 44.389-1.465 44.359-1.395C44.13-.747 43.492-.558 43.164-.558C42.964-.558 42.785-.618 42.576-.687C42.237-.817 42.088-.857 41.878-.857C41.878-.857 41.699-.857 41.609-.827C42.147-1.405 42.436-1.654 42.795-1.963C42.795-1.963 43.413-2.501 43.771-2.859C44.718-3.786 44.937-4.264 44.937-4.304C44.937-4.403 44.827-4.403 44.827-4.403C44.758-4.403 44.728-4.384 44.678-4.294C44.379-3.816 44.17-3.656 43.931-3.656S43.572-3.806 43.423-3.975C43.233-4.204 43.064-4.403 42.735-4.403C41.988-4.403 41.53-3.477 41.53-3.268C41.53-3.218 41.56-3.158 41.649-3.158S41.759-3.208 41.779-3.268C41.968-3.726 42.546-3.736 42.626-3.736C42.835-3.736 43.024-3.666 43.253-3.587C43.652-3.437 43.761-3.437 44.02-3.437C43.662-3.009 42.825-2.291 42.636-2.132L41.739-1.295C41.061-.628 40.713-.06 40.713 .01C40.713 .11 40.832 .11 40.832 .11C40.912 .11 40.932 .09 40.992-.02C41.221-.369 41.52-.638 41.839-.638C42.068-.638 42.167-.548 42.416-.259C42.586-.05 42.765 .11 43.054 .11C44.04 .11 44.618-1.156 44.618-1.425Z"/></g></g></symbol>
+<!-- \partial_t r - \kappa\,\partial_z r = 0 -->
+<symbol id="eq-advection" viewBox="0 -6.919 66.061 8.413" overflow="visible"><g><g fill="currentColor"><path d="M5.639-4.553C5.639-6.137 4.712-7.133 3.487-7.133C2.042-7.133 1.584-5.838 1.584-5.559C1.584-5.42 1.664-5.21 1.963-5.21C2.291-5.21 2.501-5.509 2.501-5.738C2.501-6.087 2.192-6.087 2.032-6.087C2.471-6.824 3.178-6.884 3.467-6.884C4.194-6.884 4.892-6.366 4.892-5.081C4.892-4.692 4.832-4.184 4.613-3.377C4.513-3.995 4.105-4.553 3.328-4.553C2.72-4.553 2.072-4.394 1.295-3.616C.468-2.79 .399-1.863 .399-1.554C.399-.936 .837 .219 2.232 .219C4.603 .219 5.639-3.128 5.639-4.553ZM4.433-3.019C4.433-2.301 3.796-.06 2.262-.06C1.166-.06 1.166-1.086 1.166-1.186C1.166-1.455 1.415-2.849 1.823-3.447C2.222-4.015 2.71-4.334 3.328-4.334C4.413-4.334 4.433-3.218 4.433-3.019Z"/><path d="M7.897 .497C7.897 .406 7.807 .406 7.786 .406C7.702 .406 7.695 .42 7.639 .539C7.444 .978 7.088 1.369 6.705 1.369C6.558 1.369 6.461 1.278 6.461 1.027C6.461 .957 6.489 .811 6.503 .741L7.005-1.26H7.716C7.849-1.26 7.939-1.26 7.939-1.414C7.939-1.511 7.849-1.511 7.73-1.511H7.068L7.326-2.543C7.333-2.578 7.346-2.613 7.346-2.641C7.346-2.767 7.249-2.864 7.109-2.864C6.935-2.864 6.83-2.746 6.782-2.564C6.733-2.39 6.823-2.725 6.517-1.511H5.805C5.673-1.511 5.582-1.511 5.582-1.358C5.582-1.26 5.666-1.26 5.791-1.26H6.454L6.042 .386C6.001 .56 5.938 .811 5.938 .902C5.938 1.313 6.286 1.564 6.684 1.564C7.458 1.564 7.897 .588 7.897 .497Z"/><path d="M13.141-3.756C13.141-4.105 12.822-4.403 12.314-4.403C11.666-4.403 11.228-3.915 11.038-3.636C10.959-4.085 10.6-4.403 10.132-4.403C9.674-4.403 9.484-4.015 9.395-3.836C9.215-3.497 9.086-2.899 9.086-2.869C9.086-2.77 9.205-2.77 9.205-2.77C9.305-2.77 9.315-2.78 9.375-2.999C9.544-3.706 9.743-4.184 10.102-4.184C10.271-4.184 10.411-4.105 10.411-3.726C10.411-3.517 10.381-3.407 10.251-2.889L9.674-.588C9.644-.438 9.584-.209 9.584-.159C9.584 .02 9.723 .11 9.873 .11C9.992 .11 10.172 .03 10.241-.169C10.261-.209 10.6-1.564 10.64-1.743L10.959-3.039C10.999-3.168 11.278-3.636 11.517-3.856C11.596-3.925 11.885-4.184 12.314-4.184C12.573-4.184 12.732-4.065 12.732-4.065C12.433-4.015 12.214-3.776 12.214-3.517C12.214-3.357 12.324-3.168 12.593-3.168S13.141-3.397 13.141-3.756Z"/><path d="M22.696-2.491C22.696-2.69 22.507-2.69 22.368-2.69H16.938C16.798-2.69 16.609-2.69 16.609-2.491S16.798-2.291 16.938-2.291H22.368C22.507-2.291 22.696-2.291 22.696-2.491Z"/><path d="M31.184-1.425C31.184-1.524 31.095-1.524 31.065-1.524C30.965-1.524 30.955-1.484 30.925-1.345C30.736-.658 30.507-.11 30.059-.11C29.849-.11 29.74-.239 29.74-.588C29.74-.737 29.78-.976 29.82-1.146C29.84-1.235 29.869-1.365 29.869-1.474C29.869-2.411 28.495-2.481 27.937-2.501C28.265-2.68 28.584-2.949 28.853-3.178C29.311-3.567 29.6-3.806 29.999-3.975C29.979-3.925 29.949-3.806 29.949-3.756C29.949-3.636 30.019-3.407 30.328-3.407C30.646-3.407 30.866-3.696 30.866-3.945C30.866-4.035 30.826-4.294 30.467-4.294C29.859-4.294 29.272-3.796 28.833-3.427C28.156-2.849 27.917-2.7 27.558-2.58L27.757-3.357C27.817-3.616 27.937-4.085 27.937-4.134C27.937-4.304 27.817-4.403 27.648-4.403C27.618-4.403 27.339-4.403 27.249-4.045L26.333-.389C26.293-.249 26.293-.229 26.293-.159C26.293 .02 26.432 .11 26.582 .11C26.881 .11 26.94-.13 27.02-.448C27.12-.807 27.06-.618 27.488-2.291C28.325-2.262 29.192-2.092 29.192-1.445C29.192-1.375 29.192-1.325 29.172-1.225C29.132-1.066 29.122-.956 29.122-.877C29.122-.289 29.521 .11 30.039 .11C30.358 .11 30.617-.07 30.816-.408C31.065-.827 31.184-1.425 31.184-1.425Z"/><path d="M38.784-4.553C38.784-6.137 37.858-7.133 36.632-7.133C35.188-7.133 34.729-5.838 34.729-5.559C34.729-5.42 34.809-5.21 35.108-5.21C35.437-5.21 35.646-5.509 35.646-5.738C35.646-6.087 35.337-6.087 35.178-6.087C35.616-6.824 36.323-6.884 36.612-6.884C37.34-6.884 38.037-6.366 38.037-5.081C38.037-4.692 37.977-4.184 37.758-3.377C37.658-3.995 37.25-4.553 36.473-4.553C35.865-4.553 35.218-4.394 34.44-3.616C33.614-2.79 33.544-1.863 33.544-1.554C33.544-.936 33.982 .219 35.377 .219C37.748 .219 38.784-3.128 38.784-4.553ZM37.579-3.019C37.579-2.301 36.941-.06 35.407-.06C34.311-.06 34.311-1.086 34.311-1.186C34.311-1.455 34.56-2.849 34.968-3.447C35.367-4.015 35.855-4.334 36.473-4.334C37.559-4.334 37.579-3.218 37.579-3.019Z"/><path d="M41.908 .483C41.908 .399 41.831 .393 41.789 .393C41.705 .393 41.691 .427 41.663 .504C41.531 .853 41.119 1.02 40.778 1.02C40.617 1.02 40.443 .985 40.269 .943C39.948 .874 39.892 .874 39.767 .874C39.767 .874 39.648 .874 39.606 .881C39.787 .699 39.913 .567 40.506 .093C40.652-.026 41.175-.444 41.377-.64C41.803-1.058 42.068-1.414 42.068-1.497S41.977-1.581 41.949-1.581C41.887-1.581 41.866-1.567 41.831-1.511C41.615-1.191 41.468-1.086 41.301-1.086C41.217-1.086 41.112-1.093 40.903-1.295C40.666-1.532 40.513-1.581 40.352-1.581C39.794-1.581 39.418-.974 39.418-.765C39.418-.702 39.488-.681 39.536-.681C39.62-.681 39.634-.702 39.662-.779C39.767-1.023 40.157-1.037 40.269-1.037C40.429-1.037 40.61-.995 40.708-.974C41.092-.891 41.14-.891 41.315-.891C41.133-.702 41.008-.577 40.345-.047C39.801 .386 39.613 .56 39.481 .699C39.062 1.111 38.86 1.418 38.86 1.48C38.86 1.564 38.951 1.564 38.978 1.564C39.048 1.564 39.062 1.55 39.097 1.494C39.285 1.229 39.502 1.069 39.739 1.069C39.822 1.069 39.927 1.076 40.115 1.25C40.331 1.46 40.471 1.564 40.694 1.564C41.44 1.564 41.908 .72 41.908 .483Z"/><path d="M47.369-3.756C47.369-4.105 47.05-4.403 46.542-4.403C45.894-4.403 45.456-3.915 45.267-3.636C45.187-4.085 44.828-4.403 44.36-4.403C43.902-4.403 43.712-4.015 43.623-3.836C43.443-3.497 43.314-2.899 43.314-2.869C43.314-2.77 43.433-2.77 43.433-2.77C43.533-2.77 43.543-2.78 43.603-2.999C43.772-3.706 43.971-4.184 44.33-4.184C44.499-4.184 44.639-4.105 44.639-3.726C44.639-3.517 44.609-3.407 44.48-2.889L43.902-.588C43.872-.438 43.812-.209 43.812-.159C43.812 .02 43.952 .11 44.101 .11C44.221 .11 44.4 .03 44.47-.169C44.49-.209 44.828-1.564 44.868-1.743L45.187-3.039C45.227-3.168 45.506-3.636 45.745-3.856C45.825-3.925 46.113-4.184 46.542-4.184C46.801-4.184 46.96-4.065 46.96-4.065C46.661-4.015 46.442-3.776 46.442-3.517C46.442-3.357 46.552-3.168 46.821-3.168S47.369-3.397 47.369-3.756Z"/><path d="M57.747-3.457C57.747-3.656 57.558-3.656 57.418-3.656H51.45C51.311-3.656 51.122-3.656 51.122-3.457S51.311-3.258 51.46-3.258H57.408C57.558-3.258 57.747-3.258 57.747-3.457ZM57.747-1.524C57.747-1.724 57.558-1.724 57.408-1.724H51.46C51.311-1.724 51.122-1.724 51.122-1.524S51.311-1.325 51.45-1.325H57.418C57.558-1.325 57.747-1.325 57.747-1.524Z"/><path d="M65.663-3.188C65.663-3.985 65.613-4.782 65.264-5.519C64.806-6.476 63.989-6.635 63.571-6.635C62.973-6.635 62.246-6.376 61.837-5.45C61.518-4.762 61.469-3.985 61.469-3.188C61.469-2.441 61.508-1.544 61.917-.787C62.345 .02 63.073 .219 63.561 .219C64.099 .219 64.856 .01 65.294-.936C65.613-1.624 65.663-2.401 65.663-3.188ZM64.836-3.308C64.836-2.56 64.836-1.883 64.726-1.245C64.577-.299 64.009 0 63.561 0C63.172 0 62.584-.249 62.405-1.205C62.296-1.803 62.296-2.72 62.296-3.308C62.296-3.945 62.296-4.603 62.375-5.141C62.565-6.326 63.312-6.416 63.561-6.416C63.89-6.416 64.547-6.237 64.736-5.25C64.836-4.692 64.836-3.935 64.836-3.308Z"/></g></g></symbol>
+<!-- \kappa = \delta/\tau -->
+<symbol id="eq-ratio" viewBox="0 -7.472 34.293 9.963" overflow="visible"><g><g fill="currentColor"><path d="M5.44-1.425C5.44-1.524 5.35-1.524 5.32-1.524C5.22-1.524 5.21-1.484 5.181-1.345C4.991-.658 4.762-.11 4.314-.11C4.105-.11 3.995-.239 3.995-.588C3.995-.737 4.035-.976 4.075-1.146C4.095-1.235 4.125-1.365 4.125-1.474C4.125-2.411 2.75-2.481 2.192-2.501C2.521-2.68 2.839-2.949 3.108-3.178C3.567-3.567 3.856-3.806 4.254-3.975C4.234-3.925 4.204-3.806 4.204-3.756C4.204-3.636 4.274-3.407 4.583-3.407C4.902-3.407 5.121-3.696 5.121-3.945C5.121-4.035 5.081-4.294 4.722-4.294C4.115-4.294 3.527-3.796 3.088-3.427C2.411-2.849 2.172-2.7 1.813-2.58L2.012-3.357C2.072-3.616 2.192-4.085 2.192-4.134C2.192-4.304 2.072-4.403 1.903-4.403C1.873-4.403 1.594-4.403 1.504-4.045L.588-.389C.548-.249 .548-.229 .548-.159C.548 .02 .687 .11 .837 .11C1.136 .11 1.196-.13 1.275-.448C1.375-.807 1.315-.618 1.743-2.291C2.58-2.262 3.447-2.092 3.447-1.445C3.447-1.375 3.447-1.325 3.427-1.225C3.387-1.066 3.377-.956 3.377-.877C3.377-.289 3.776 .11 4.294 .11C4.613 .11 4.872-.07 5.071-.408C5.32-.827 5.44-1.425 5.44-1.425Z"/><path d="M15.69-3.457C15.69-3.656 15.501-3.656 15.362-3.656H9.394C9.255-3.656 9.065-3.656 9.065-3.457S9.255-3.258 9.404-3.258H15.352C15.501-3.258 15.69-3.258 15.69-3.457ZM15.69-1.524C15.69-1.724 15.501-1.724 15.352-1.724H9.404C9.255-1.724 9.065-1.724 9.065-1.524S9.255-1.325 9.394-1.325H15.362C15.501-1.325 15.69-1.325 15.69-1.524Z"/><path d="M22.859-1.813C22.949-2.152 22.999-2.501 22.999-2.829C22.999-2.989 22.989-3.138 22.969-3.288C22.879-3.756 22.67-4.154 22.391-4.503C21.953-5.071 21.325-5.858 21.325-6.306C21.325-6.366 21.335-6.426 21.365-6.476C21.415-6.565 21.494-6.655 21.584-6.705C21.694-6.755 21.793-6.765 21.903-6.765C22.351-6.745 22.63-6.426 23.009-6.267C23.049-6.257 23.088-6.247 23.118-6.247C23.258-6.247 23.407-6.336 23.477-6.466C23.507-6.526 23.527-6.585 23.527-6.645C23.527-6.775 23.447-6.874 23.318-6.904C22.949-6.994 22.531-7.093 22.172-7.093C22.082-7.093 21.993-7.083 21.913-7.073C21.773-7.044 21.624-7.004 21.484-6.914C21.355-6.834 21.245-6.715 21.176-6.575C21.086-6.426 21.056-6.257 21.056-6.067C21.056-5.539 21.365-4.902 21.664-4.344C21.255-4.254 20.857-4.045 20.508-3.746C20.01-3.318 19.671-2.75 19.532-2.172C19.472-1.963 19.452-1.763 19.452-1.564C19.452-1.196 19.542-.857 19.731-.568C20-.149 20.468 .11 21.026 .11C21.903 .11 22.62-.837 22.859-1.813ZM22.212-1.624C22.022-.897 21.664-.11 21.036-.11C20.628-.11 20.329-.339 20.179-.677C20.1-.857 20.06-1.066 20.06-1.285C20.06-1.554 20.12-1.843 20.189-2.122C20.319-2.64 20.518-3.168 20.917-3.587C21.156-3.846 21.465-4.045 21.773-4.134L21.803-4.085C22.003-3.726 22.182-3.347 22.262-2.929C22.301-2.77 22.311-2.6 22.311-2.431C22.311-2.172 22.281-1.893 22.212-1.624Z"/><path d="M28.252-7.273C28.252-7.382 28.162-7.472 28.053-7.472C27.983-7.472 27.913-7.442 27.883-7.382L24.426 2.112C24.377 2.242 24.377 2.291 24.377 2.291C24.377 2.401 24.466 2.491 24.576 2.491C24.705 2.491 24.735 2.421 24.795 2.252L28.202-7.093C28.252-7.223 28.252-7.273 28.252-7.273Z"/><path d="M33.901-4.055C33.901-4.294 33.692-4.294 33.502-4.294H30.713C30.514-4.294 30.125-4.294 29.687-3.826C29.358-3.467 29.079-2.989 29.079-2.929C29.079-2.929 29.079-2.829 29.198-2.829C29.278-2.829 29.298-2.869 29.358-2.949C29.846-3.716 30.414-3.716 30.623-3.716H31.45L30.474-.518C30.434-.399 30.374-.189 30.374-.149C30.374-.04 30.444 .12 30.663 .12C30.992 .12 31.042-.159 31.071-.309L31.739-3.716H33.413C33.542-3.716 33.901-3.716 33.901-4.055Z"/></g></g></symbol>
+<!-- \kappa_1 -->
+<symbol id="eq-kappa1" viewBox="0 -4.289 9.711 5.784" overflow="visible"><g><g fill="currentColor"><path d="M5.44-1.425C5.44-1.524 5.35-1.524 5.32-1.524C5.22-1.524 5.21-1.484 5.181-1.345C4.991-.658 4.762-.11 4.314-.11C4.105-.11 3.995-.239 3.995-.588C3.995-.737 4.035-.976 4.075-1.146C4.095-1.235 4.125-1.365 4.125-1.474C4.125-2.411 2.75-2.481 2.192-2.501C2.521-2.68 2.839-2.949 3.108-3.178C3.567-3.567 3.856-3.806 4.254-3.975C4.234-3.925 4.204-3.806 4.204-3.756C4.204-3.636 4.274-3.407 4.583-3.407C4.902-3.407 5.121-3.696 5.121-3.945C5.121-4.035 5.081-4.294 4.722-4.294C4.115-4.294 3.527-3.796 3.088-3.427C2.411-2.849 2.172-2.7 1.813-2.58L2.012-3.357C2.072-3.616 2.192-4.085 2.192-4.134C2.192-4.304 2.072-4.403 1.903-4.403C1.873-4.403 1.594-4.403 1.504-4.045L.588-.389C.548-.249 .548-.229 .548-.159C.548 .02 .687 .11 .837 .11C1.136 .11 1.196-.13 1.275-.448C1.375-.807 1.315-.618 1.743-2.291C2.58-2.262 3.447-2.092 3.447-1.445C3.447-1.375 3.447-1.325 3.427-1.225C3.387-1.066 3.377-.956 3.377-.877C3.377-.289 3.776 .11 4.294 .11C4.613 .11 4.872-.07 5.071-.408C5.32-.827 5.44-1.425 5.44-1.425Z"/><path d="M9.039 1.494V1.243H8.774C8.076 1.243 8.076 1.153 8.076 .923V-2.941C8.076-3.129 8.062-3.136 7.867-3.136C7.421-2.697 6.786-2.69 6.5-2.69V-2.439C6.668-2.439 7.128-2.439 7.511-2.634V.923C7.511 1.153 7.511 1.243 6.814 1.243H6.549V1.494L7.79 1.466L9.039 1.494Z"/></g></g></symbol>
+<!-- \kappa_2 -->
+<symbol id="eq-kappa2" viewBox="0 -4.289 9.711 5.784" overflow="visible"><g><g fill="currentColor"><path d="M5.44-1.425C5.44-1.524 5.35-1.524 5.32-1.524C5.22-1.524 5.21-1.484 5.181-1.345C4.991-.658 4.762-.11 4.314-.11C4.105-.11 3.995-.239 3.995-.588C3.995-.737 4.035-.976 4.075-1.146C4.095-1.235 4.125-1.365 4.125-1.474C4.125-2.411 2.75-2.481 2.192-2.501C2.521-2.68 2.839-2.949 3.108-3.178C3.567-3.567 3.856-3.806 4.254-3.975C4.234-3.925 4.204-3.806 4.204-3.756C4.204-3.636 4.274-3.407 4.583-3.407C4.902-3.407 5.121-3.696 5.121-3.945C5.121-4.035 5.081-4.294 4.722-4.294C4.115-4.294 3.527-3.796 3.088-3.427C2.411-2.849 2.172-2.7 1.813-2.58L2.012-3.357C2.072-3.616 2.192-4.085 2.192-4.134C2.192-4.304 2.072-4.403 1.903-4.403C1.873-4.403 1.594-4.403 1.504-4.045L.588-.389C.548-.249 .548-.229 .548-.159C.548 .02 .687 .11 .837 .11C1.136 .11 1.196-.13 1.275-.448C1.375-.807 1.315-.618 1.743-2.291C2.58-2.262 3.447-2.092 3.447-1.445C3.447-1.375 3.447-1.325 3.427-1.225C3.387-1.066 3.377-.956 3.377-.877C3.377-.289 3.776 .11 4.294 .11C4.613 .11 4.872-.07 5.071-.408C5.32-.827 5.44-1.425 5.44-1.425Z"/><path d="M9.262 .225H9.025C9.004 .379 8.934 .79 8.843 .86C8.788 .902 8.251 .902 8.153 .902H6.87C7.602 .253 7.846 .058 8.265-.27C8.781-.681 9.262-1.114 9.262-1.776C9.262-2.62 8.523-3.136 7.63-3.136C6.765-3.136 6.179-2.53 6.179-1.888C6.179-1.532 6.479-1.497 6.549-1.497C6.716-1.497 6.919-1.616 6.919-1.867C6.919-1.993 6.87-2.237 6.507-2.237C6.723-2.732 7.198-2.885 7.525-2.885C8.223-2.885 8.585-2.341 8.585-1.776C8.585-1.17 8.153-.688 7.93-.437L6.249 1.222C6.179 1.285 6.179 1.299 6.179 1.494H9.053L9.262 .225Z"/></g></g></symbol>
+<!-- \partial_t f = f(g - \bar{g}) -->
+<symbol id="eq-replicator" viewBox="0 -7.472 64.124 9.963" overflow="visible"><g><g fill="currentColor"><path d="M5.639-4.553C5.639-6.137 4.712-7.133 3.487-7.133C2.042-7.133 1.584-5.838 1.584-5.559C1.584-5.42 1.664-5.21 1.963-5.21C2.291-5.21 2.501-5.509 2.501-5.738C2.501-6.087 2.192-6.087 2.032-6.087C2.471-6.824 3.178-6.884 3.467-6.884C4.194-6.884 4.892-6.366 4.892-5.081C4.892-4.692 4.832-4.184 4.613-3.377C4.513-3.995 4.105-4.553 3.328-4.553C2.72-4.553 2.072-4.394 1.295-3.616C.468-2.79 .399-1.863 .399-1.554C.399-.936 .837 .219 2.232 .219C4.603 .219 5.639-3.128 5.639-4.553ZM4.433-3.019C4.433-2.301 3.796-.06 2.262-.06C1.166-.06 1.166-1.086 1.166-1.186C1.166-1.455 1.415-2.849 1.823-3.447C2.222-4.015 2.71-4.334 3.328-4.334C4.413-4.334 4.433-3.218 4.433-3.019Z"/><path d="M7.897 .497C7.897 .406 7.807 .406 7.786 .406C7.702 .406 7.695 .42 7.639 .539C7.444 .978 7.088 1.369 6.705 1.369C6.558 1.369 6.461 1.278 6.461 1.027C6.461 .957 6.489 .811 6.503 .741L7.005-1.26H7.716C7.849-1.26 7.939-1.26 7.939-1.414C7.939-1.511 7.849-1.511 7.73-1.511H7.068L7.326-2.543C7.333-2.578 7.346-2.613 7.346-2.641C7.346-2.767 7.249-2.864 7.109-2.864C6.935-2.864 6.83-2.746 6.782-2.564C6.733-2.39 6.823-2.725 6.517-1.511H5.805C5.673-1.511 5.582-1.511 5.582-1.358C5.582-1.26 5.666-1.26 5.791-1.26H6.454L6.042 .386C6.001 .56 5.938 .811 5.938 .902C5.938 1.313 6.286 1.564 6.684 1.564C7.458 1.564 7.897 .588 7.897 .497Z"/><path d="M14.296-6.336C14.296-6.795 13.838-7.024 13.43-7.024C13.091-7.024 12.463-6.844 12.164-5.858C12.104-5.649 12.075-5.549 11.835-4.294H11.148C10.959-4.294 10.849-4.294 10.849-4.105C10.849-3.985 10.939-3.985 11.128-3.985H11.786L11.038-.05C10.859 .917 10.69 1.823 10.172 1.823C10.132 1.823 9.883 1.823 9.694 1.644C10.152 1.614 10.241 1.255 10.241 1.106C10.241 .877 10.062 .757 9.873 .757C9.614 .757 9.325 .976 9.325 1.355C9.325 1.803 9.763 2.042 10.172 2.042C10.72 2.042 11.118 1.455 11.298 1.076C11.616 .448 11.845-.757 11.855-.827L12.453-3.985H13.31C13.509-3.985 13.609-3.985 13.609-4.184C13.609-4.294 13.509-4.294 13.34-4.294H12.513C12.623-4.872 12.613-4.852 12.722-5.43C12.762-5.639 12.902-6.346 12.961-6.466C13.051-6.655 13.22-6.804 13.43-6.804C13.469-6.804 13.728-6.804 13.918-6.625C13.479-6.585 13.38-6.237 13.38-6.087C13.38-5.858 13.559-5.738 13.748-5.738C14.007-5.738 14.296-5.958 14.296-6.336Z"/><path d="M24.697-3.457C24.697-3.656 24.508-3.656 24.368-3.656H18.401C18.261-3.656 18.072-3.656 18.072-3.457S18.261-3.258 18.411-3.258H24.359C24.508-3.258 24.697-3.258 24.697-3.457ZM24.697-1.524C24.697-1.724 24.508-1.724 24.359-1.724H18.411C18.261-1.724 18.072-1.724 18.072-1.524S18.261-1.325 18.401-1.325H24.368C24.508-1.325 24.697-1.325 24.697-1.524Z"/><path d="M33.53-6.336C33.53-6.795 33.072-7.024 32.663-7.024C32.324-7.024 31.697-6.844 31.398-5.858C31.338-5.649 31.308-5.549 31.069-4.294H30.382C30.192-4.294 30.083-4.294 30.083-4.105C30.083-3.985 30.172-3.985 30.362-3.985H31.019L30.272-.05C30.093 .917 29.923 1.823 29.405 1.823C29.365 1.823 29.116 1.823 28.927 1.644C29.385 1.614 29.475 1.255 29.475 1.106C29.475 .877 29.296 .757 29.106 .757C28.847 .757 28.558 .976 28.558 1.355C28.558 1.803 28.997 2.042 29.405 2.042C29.953 2.042 30.352 1.455 30.531 1.076C30.85 .448 31.079-.757 31.089-.827L31.687-3.985H32.544C32.743-3.985 32.842-3.985 32.842-4.184C32.842-4.294 32.743-4.294 32.573-4.294H31.747C31.856-4.872 31.846-4.852 31.956-5.43C31.996-5.639 32.135-6.346 32.195-6.466C32.284-6.655 32.454-6.804 32.663-6.804C32.703-6.804 32.962-6.804 33.151-6.625C32.713-6.585 32.613-6.237 32.613-6.087C32.613-5.858 32.793-5.738 32.982-5.738C33.241-5.738 33.53-5.958 33.53-6.336Z"/><path d="M37.278 2.391C37.278 2.361 37.278 2.341 37.109 2.172C35.863 .917 35.545-.966 35.545-2.491C35.545-4.224 35.923-5.958 37.149-7.203C37.278-7.323 37.278-7.342 37.278-7.372C37.278-7.442 37.238-7.472 37.178-7.472C37.079-7.472 36.182-6.795 35.594-5.529C35.086-4.433 34.967-3.328 34.967-2.491C34.967-1.714 35.076-.508 35.624 .618C36.222 1.843 37.079 2.491 37.178 2.491C37.238 2.491 37.278 2.461 37.278 2.391Z"/><path d="M41.441 .667L42.547-3.756C42.557-3.816 42.577-3.866 42.577-3.935C42.577-4.105 42.458-4.204 42.288-4.204C42.189-4.204 41.92-4.134 41.88-3.776C41.7-4.144 41.352-4.403 40.953-4.403C39.818-4.403 38.582-3.009 38.582-1.574C38.582-.588 39.19 0 39.907 0C40.495 0 40.963-.468 41.063-.578L41.073-.568L40.744 .747C40.704 .837 40.365 1.823 39.309 1.823C39.12 1.823 38.791 1.813 38.512 1.724C38.811 1.634 38.921 1.375 38.921 1.205C38.921 1.046 38.811 .857 38.542 .857C38.323 .857 38.004 1.036 38.004 1.435C38.004 1.843 38.373 2.042 39.329 2.042C40.575 2.042 41.292 1.265 41.441 .667ZM41.73-3.178L41.252-1.275C41.192-1.016 40.963-.767 40.744-.578C40.535-.399 40.226-.219 39.937-.219C39.439-.219 39.289-.737 39.289-1.136C39.289-1.614 39.578-2.79 39.847-3.298C40.116-3.786 40.545-4.184 40.963-4.184C41.621-4.184 41.76-3.377 41.76-3.328S41.74-3.218 41.73-3.178Z"/><path d="M52.092-2.491C52.092-2.69 51.903-2.69 51.763-2.69H46.334C46.194-2.69 46.005-2.69 46.005-2.491S46.194-2.291 46.334-2.291H51.763C51.903-2.291 52.092-2.291 52.092-2.491Z"/><path d="M59.775-5.868V-6.177H56.179V-5.868H59.775Z"/><path d="M58.727 .667L59.833-3.756C59.843-3.816 59.863-3.866 59.863-3.935C59.863-4.105 59.743-4.204 59.574-4.204C59.474-4.204 59.205-4.134 59.166-3.776C58.986-4.144 58.638-4.403 58.239-4.403C57.103-4.403 55.868-3.009 55.868-1.574C55.868-.588 56.476 0 57.193 0C57.781 0 58.249-.468 58.349-.578L58.359-.568L58.03 .747C57.99 .837 57.651 1.823 56.595 1.823C56.406 1.823 56.077 1.813 55.798 1.724C56.097 1.634 56.207 1.375 56.207 1.205C56.207 1.046 56.097 .857 55.828 .857C55.609 .857 55.29 1.036 55.29 1.435C55.29 1.843 55.659 2.042 56.615 2.042C57.86 2.042 58.578 1.265 58.727 .667ZM59.016-3.178L58.538-1.275C58.478-1.016 58.249-.767 58.03-.578C57.821-.399 57.512-.219 57.223-.219C56.725-.219 56.575-.737 56.575-1.136C56.575-1.614 56.864-2.79 57.133-3.298C57.402-3.786 57.831-4.184 58.249-4.184C58.907-4.184 59.046-3.377 59.046-3.328S59.026-3.218 59.016-3.178Z"/><path d="M63.129-2.491C63.129-3.268 63.02-4.473 62.472-5.599C61.874-6.824 61.017-7.472 60.917-7.472C60.858-7.472 60.818-7.432 60.818-7.372C60.818-7.342 60.818-7.323 61.007-7.143C61.983-6.157 62.551-4.573 62.551-2.491C62.551-.787 62.183 .966 60.947 2.222C60.818 2.341 60.818 2.361 60.818 2.391C60.818 2.451 60.858 2.491 60.917 2.491C61.017 2.491 61.914 1.813 62.502 .548C63.01-.548 63.129-1.654 63.129-2.491Z"/></g></g></symbol>
+<!-- f/f_0 = e^{C} -->
+<symbol id="eq-index" viewBox="0 -8.381 44.403 10.871" overflow="visible"><g><g fill="currentColor"><path d="M5.499-6.336C5.499-6.795 5.041-7.024 4.633-7.024C4.294-7.024 3.666-6.844 3.367-5.858C3.308-5.649 3.278-5.549 3.039-4.294H2.351C2.162-4.294 2.052-4.294 2.052-4.105C2.052-3.985 2.142-3.985 2.331-3.985H2.989L2.242-.05C2.062 .917 1.893 1.823 1.375 1.823C1.335 1.823 1.086 1.823 .897 1.644C1.355 1.614 1.445 1.255 1.445 1.106C1.445 .877 1.265 .757 1.076 .757C.817 .757 .528 .976 .528 1.355C.528 1.803 .966 2.042 1.375 2.042C1.923 2.042 2.321 1.455 2.501 1.076C2.819 .448 3.049-.757 3.059-.827L3.656-3.985H4.513C4.712-3.985 4.812-3.985 4.812-4.184C4.812-4.294 4.712-4.294 4.543-4.294H3.716C3.826-4.872 3.816-4.852 3.925-5.43C3.965-5.639 4.105-6.346 4.164-6.466C4.254-6.655 4.423-6.804 4.633-6.804C4.672-6.804 4.932-6.804 5.121-6.625C4.682-6.585 4.583-6.237 4.583-6.087C4.583-5.858 4.762-5.738 4.951-5.738C5.21-5.738 5.499-5.958 5.499-6.336Z"/><path d="M10.373-7.273C10.373-7.382 10.284-7.472 10.174-7.472C10.104-7.472 10.035-7.442 10.005-7.382L6.548 2.112C6.498 2.242 6.498 2.291 6.498 2.291C6.498 2.401 6.588 2.491 6.697 2.491C6.827 2.491 6.857 2.421 6.916 2.252L10.324-7.093C10.373-7.223 10.373-7.273 10.373-7.273Z"/><path d="M16.431-6.336C16.431-6.795 15.972-7.024 15.564-7.024C15.225-7.024 14.598-6.844 14.299-5.858C14.239-5.649 14.209-5.549 13.97-4.294H13.282C13.093-4.294 12.984-4.294 12.984-4.105C12.984-3.985 13.073-3.985 13.263-3.985H13.92L13.173-.05C12.994 .917 12.824 1.823 12.306 1.823C12.266 1.823 12.017 1.823 11.828 1.644C12.286 1.614 12.376 1.255 12.376 1.106C12.376 .877 12.197 .757 12.007 .757C11.748 .757 11.459 .976 11.459 1.355C11.459 1.803 11.898 2.042 12.306 2.042C12.854 2.042 13.253 1.455 13.432 1.076C13.751 .448 13.98-.757 13.99-.827L14.588-3.985H15.444C15.644-3.985 15.743-3.985 15.743-4.184C15.743-4.294 15.644-4.294 15.474-4.294H14.647C14.757-4.872 14.747-4.852 14.857-5.43C14.896-5.639 15.036-6.346 15.096-6.466C15.185-6.655 15.355-6.804 15.564-6.804C15.604-6.804 15.863-6.804 16.052-6.625C15.614-6.585 15.514-6.237 15.514-6.087C15.514-5.858 15.693-5.738 15.883-5.738C16.142-5.738 16.431-5.958 16.431-6.336Z"/><path d="M19.407-.73C19.407-1.497 19.317-2.048 18.996-2.537C18.78-2.857 18.347-3.136 17.789-3.136C16.171-3.136 16.171-1.232 16.171-.73S16.171 1.634 17.789 1.634S19.407-.228 19.407-.73ZM18.773-.821C18.773-.305 18.773 .211 18.682 .651C18.543 1.285 18.068 1.439 17.789 1.439C17.469 1.439 17.043 1.25 16.904 .678C16.806 .267 16.806-.305 16.806-.821C16.806-1.33 16.806-1.86 16.911-2.244C17.057-2.795 17.503-2.941 17.789-2.941C18.166-2.941 18.529-2.711 18.654-2.306C18.766-1.93 18.773-1.428 18.773-.821Z"/><path d="M30.228-3.457C30.228-3.656 30.039-3.656 29.9-3.656H23.932C23.793-3.656 23.603-3.656 23.603-3.457S23.793-3.258 23.942-3.258H29.89C30.039-3.258 30.228-3.258 30.228-3.457ZM30.228-1.524C30.228-1.724 30.039-1.724 29.89-1.724H23.942C23.793-1.724 23.603-1.724 23.603-1.524S23.793-1.325 23.932-1.325H29.9C30.039-1.325 30.228-1.325 30.228-1.524Z"/><path d="M37.846-1.066C37.846-1.126 37.786-1.196 37.726-1.196C37.676-1.196 37.656-1.176 37.597-1.096C36.81-.11 35.724-.11 35.604-.11C34.827-.11 34.737-.946 34.737-1.265C34.737-1.385 34.747-1.694 34.897-2.301H35.425C35.714-2.301 36.451-2.321 36.949-2.531C37.646-2.829 37.696-3.417 37.696-3.557C37.696-3.995 37.318-4.403 36.63-4.403C35.524-4.403 34.02-3.437 34.02-1.694C34.02-.677 34.608 .11 35.584 .11C37.009 .11 37.846-.946 37.846-1.066ZM37.367-3.557C37.367-2.521 35.773-2.521 35.365-2.521H34.956C35.345-4.035 36.371-4.184 36.63-4.184C37.098-4.184 37.367-3.895 37.367-3.557Z"/><path d="M43.647-6.677L44.08-8.427C44.08-8.462 44.059-8.518 43.989-8.518C43.94-8.518 43.926-8.504 43.863-8.434L43.354-7.897C43.291-7.981 42.901-8.518 42.043-8.518C40.349-8.518 38.689-7.019 38.689-5.443C38.689-4.306 39.581-3.476 40.83-3.476C41.206-3.476 41.876-3.553 42.594-4.159C43.145-4.627 43.298-5.233 43.298-5.289C43.298-5.38 43.215-5.38 43.18-5.38C43.089-5.38 43.075-5.345 43.054-5.268C42.768-4.313 41.792-3.727 40.948-3.727C40.209-3.727 39.386-4.124 39.386-5.226C39.386-5.429 39.435-6.53 40.237-7.409C40.718-7.946 41.45-8.267 42.113-8.267C42.922-8.267 43.396-7.681 43.396-6.9C43.396-6.705 43.375-6.656 43.375-6.614C43.375-6.523 43.466-6.523 43.501-6.523C43.612-6.523 43.612-6.544 43.647-6.677Z"/></g></g></symbol>
+<!-- T = \Delta z/\kappa -->
+<symbol id="eq-time" viewBox="0 -7.472 44.584 9.963" overflow="visible"><g><g fill="currentColor"><path d="M6.725-4.732L6.994-6.466C7.004-6.506 7.014-6.605 7.014-6.635C7.014-6.745 6.914-6.745 6.745-6.745H1.215C.976-6.745 .966-6.735 .897-6.545L.299-4.792C.289-4.772 .239-4.613 .239-4.613C.239-4.553 .289-4.503 .359-4.503C.458-4.503 .468-4.553 .528-4.712C1.066-6.257 1.325-6.436 2.8-6.436H3.188C3.467-6.436 3.467-6.396 3.467-6.316C3.467-6.257 3.437-6.137 3.427-6.107L2.092-.787C2.002-.418 1.973-.309 .907-.309C.548-.309 .488-.309 .488-.12C.488 0 .598 0 .658 0C.927 0 1.205-.02 1.474-.02L2.321-.03L3.148-.02C3.437-.02 3.736 0 4.015 0C4.115 0 4.234 0 4.234-.199C4.234-.309 4.154-.309 3.895-.309C3.646-.309 3.517-.309 3.258-.329C2.969-.359 2.889-.389 2.889-.548C2.889-.548 2.889-.608 2.929-.757L4.254-6.047C4.324-6.326 4.364-6.386 4.483-6.416C4.573-6.436 4.902-6.436 5.111-6.436C6.117-6.436 6.565-6.396 6.565-5.619C6.565-5.469 6.526-5.081 6.486-4.822C6.476-4.782 6.456-4.663 6.456-4.633C6.456-4.573 6.486-4.503 6.575-4.503C6.685-4.503 6.705-4.583 6.725-4.732Z"/><path d="M17.156-3.457C17.156-3.656 16.967-3.656 16.827-3.656H10.86C10.72-3.656 10.531-3.656 10.531-3.457S10.72-3.258 10.87-3.258H16.817C16.967-3.258 17.156-3.258 17.156-3.457ZM17.156-1.524C17.156-1.724 16.967-1.724 16.817-1.724H10.87C10.72-1.724 10.531-1.724 10.531-1.524S10.72-1.325 10.86-1.325H16.827C16.967-1.325 17.156-1.325 17.156-1.524Z"/><path d="M28.31-.08C28.31-.08 28.31-.11 28.26-.199L24.893-6.954C24.823-7.083 24.803-7.133 24.634-7.133S24.444-7.083 24.375-6.954L21.007-.199C20.957-.11 20.957-.08 20.957-.08C20.957 0 21.017 0 21.177 0H28.091C28.25 0 28.31 0 28.31-.08ZM26.995-.757H21.625L24.315-6.137L26.995-.757Z"/><path d="M33.125-1.425C33.125-1.474 33.085-1.524 33.005-1.524C32.916-1.524 32.896-1.465 32.866-1.395C32.637-.747 31.999-.558 31.67-.558C31.471-.558 31.292-.618 31.083-.687C30.744-.817 30.594-.857 30.385-.857C30.385-.857 30.206-.857 30.116-.827C30.654-1.405 30.943-1.654 31.302-1.963C31.302-1.963 31.919-2.501 32.278-2.859C33.224-3.786 33.444-4.264 33.444-4.304C33.444-4.403 33.334-4.403 33.334-4.403C33.264-4.403 33.234-4.384 33.185-4.294C32.886-3.816 32.677-3.656 32.437-3.656S32.079-3.806 31.929-3.975C31.74-4.204 31.571-4.403 31.242-4.403C30.495-4.403 30.036-3.477 30.036-3.268C30.036-3.218 30.066-3.158 30.156-3.158S30.266-3.208 30.286-3.268C30.475-3.726 31.053-3.736 31.132-3.736C31.342-3.736 31.531-3.666 31.76-3.587C32.158-3.437 32.268-3.437 32.527-3.437C32.168-3.009 31.332-2.291 31.142-2.132L30.246-1.295C29.568-.628 29.22-.06 29.22 .01C29.22 .11 29.339 .11 29.339 .11C29.419 .11 29.439 .09 29.498-.02C29.728-.369 30.026-.638 30.345-.638C30.574-.638 30.674-.548 30.923-.259C31.092-.05 31.272 .11 31.561 .11C32.547 .11 33.125-1.156 33.125-1.425Z"/><path d="M38.286-7.273C38.286-7.382 38.196-7.472 38.087-7.472C38.017-7.472 37.947-7.442 37.917-7.382L34.46 2.112C34.41 2.242 34.41 2.291 34.41 2.291C34.41 2.401 34.5 2.491 34.61 2.491C34.739 2.491 34.769 2.421 34.829 2.252L38.236-7.093C38.286-7.223 38.286-7.273 38.286-7.273Z"/><path d="M44.283-1.425C44.283-1.524 44.194-1.524 44.164-1.524C44.064-1.524 44.054-1.484 44.024-1.345C43.835-.658 43.606-.11 43.158-.11C42.948-.11 42.839-.239 42.839-.588C42.839-.737 42.879-.976 42.918-1.146C42.938-1.235 42.968-1.365 42.968-1.474C42.968-2.411 41.593-2.481 41.036-2.501C41.364-2.68 41.683-2.949 41.952-3.178C42.41-3.567 42.699-3.806 43.098-3.975C43.078-3.925 43.048-3.806 43.048-3.756C43.048-3.636 43.118-3.407 43.427-3.407C43.745-3.407 43.965-3.696 43.965-3.945C43.965-4.035 43.925-4.294 43.566-4.294C42.958-4.294 42.371-3.796 41.932-3.427C41.255-2.849 41.016-2.7 40.657-2.58L40.856-3.357C40.916-3.616 41.036-4.085 41.036-4.134C41.036-4.304 40.916-4.403 40.747-4.403C40.717-4.403 40.438-4.403 40.348-4.045L39.432-.389C39.392-.249 39.392-.229 39.392-.159C39.392 .02 39.531 .11 39.681 .11C39.979 .11 40.039-.13 40.119-.448C40.219-.807 40.159-.618 40.587-2.291C41.424-2.262 42.291-2.092 42.291-1.445C42.291-1.375 42.291-1.325 42.271-1.225C42.231-1.066 42.221-.956 42.221-.877C42.221-.289 42.62 .11 43.138 .11C43.456 .11 43.715-.07 43.915-.408C44.164-.827 44.283-1.425 44.283-1.425Z"/></g></g></symbol>
+<!-- T -->
+<symbol id="eq-T" viewBox="0 -6.808 7.206 6.808" overflow="visible"><g><g fill="currentColor"><path d="M6.725-4.732L6.994-6.466C7.004-6.506 7.014-6.605 7.014-6.635C7.014-6.745 6.914-6.745 6.745-6.745H1.215C.976-6.745 .966-6.735 .897-6.545L.299-4.792C.289-4.772 .239-4.613 .239-4.613C.239-4.553 .289-4.503 .359-4.503C.458-4.503 .468-4.553 .528-4.712C1.066-6.257 1.325-6.436 2.8-6.436H3.188C3.467-6.436 3.467-6.396 3.467-6.316C3.467-6.257 3.437-6.137 3.427-6.107L2.092-.787C2.002-.418 1.973-.309 .907-.309C.548-.309 .488-.309 .488-.12C.488 0 .598 0 .658 0C.927 0 1.205-.02 1.474-.02L2.321-.03L3.148-.02C3.437-.02 3.736 0 4.015 0C4.115 0 4.234 0 4.234-.199C4.234-.309 4.154-.309 3.895-.309C3.646-.309 3.517-.309 3.258-.329C2.969-.359 2.889-.389 2.889-.548C2.889-.548 2.889-.608 2.929-.757L4.254-6.047C4.324-6.326 4.364-6.386 4.483-6.416C4.573-6.436 4.902-6.436 5.111-6.436C6.117-6.436 6.565-6.396 6.565-5.619C6.565-5.469 6.526-5.081 6.486-4.822C6.476-4.782 6.456-4.663 6.456-4.633C6.456-4.573 6.486-4.503 6.575-4.503C6.685-4.503 6.705-4.583 6.725-4.732Z"/></g></g></symbol>
+<!-- \Delta z -->
+<symbol id="eq-span" viewBox="0 -7.133 13.373 7.133" overflow="visible"><g><g fill="currentColor"><path d="M7.821-.08C7.821-.08 7.821-.11 7.771-.199L4.403-6.954C4.334-7.083 4.314-7.133 4.144-7.133S3.955-7.083 3.885-6.954L.518-.199C.468-.11 .468-.08 .468-.08C.468 0 .528 0 .687 0H7.601C7.761 0 7.821 0 7.821-.08ZM6.506-.757H1.136L3.826-6.137L6.506-.757Z"/><path d="M12.636-1.425C12.636-1.474 12.596-1.524 12.516-1.524C12.426-1.524 12.406-1.465 12.377-1.395C12.147-.747 11.51-.558 11.181-.558C10.982-.558 10.802-.618 10.593-.687C10.255-.817 10.105-.857 9.896-.857C9.896-.857 9.717-.857 9.627-.827C10.165-1.405 10.454-1.654 10.812-1.963C10.812-1.963 11.43-2.501 11.789-2.859C12.735-3.786 12.954-4.264 12.954-4.304C12.954-4.403 12.845-4.403 12.845-4.403C12.775-4.403 12.745-4.384 12.695-4.294C12.397-3.816 12.187-3.656 11.948-3.656S11.59-3.806 11.44-3.975C11.251-4.204 11.081-4.403 10.753-4.403C10.005-4.403 9.547-3.477 9.547-3.268C9.547-3.218 9.577-3.158 9.667-3.158S9.776-3.208 9.796-3.268C9.986-3.726 10.563-3.736 10.643-3.736C10.852-3.736 11.042-3.666 11.271-3.587C11.669-3.437 11.779-3.437 12.038-3.437C11.679-3.009 10.842-2.291 10.653-2.132L9.756-1.295C9.079-.628 8.73-.06 8.73 .01C8.73 .11 8.85 .11 8.85 .11C8.93 .11 8.949 .09 9.009-.02C9.238-.369 9.537-.638 9.856-.638C10.085-.638 10.185-.548 10.434-.259C10.603-.05 10.783 .11 11.071 .11C12.058 .11 12.636-1.156 12.636-1.425Z"/></g></g></symbol>
+<!-- z = \log\bigl(q/(1-q)\bigr) -->
+<symbol id="eq-logodds" viewBox="0 -8.468 79.843 11.955" overflow="visible"><g><g fill="currentColor"><path d="M4.334-1.425C4.334-1.474 4.294-1.524 4.214-1.524C4.125-1.524 4.105-1.465 4.075-1.395C3.846-.747 3.208-.558 2.879-.558C2.68-.558 2.501-.618 2.291-.687C1.953-.817 1.803-.857 1.594-.857C1.594-.857 1.415-.857 1.325-.827C1.863-1.405 2.152-1.654 2.511-1.963C2.511-1.963 3.128-2.501 3.487-2.859C4.433-3.786 4.653-4.264 4.653-4.304C4.653-4.403 4.543-4.403 4.543-4.403C4.473-4.403 4.443-4.384 4.394-4.294C4.095-3.816 3.885-3.656 3.646-3.656S3.288-3.806 3.138-3.975C2.949-4.204 2.78-4.403 2.451-4.403C1.704-4.403 1.245-3.477 1.245-3.268C1.245-3.218 1.275-3.158 1.365-3.158S1.474-3.208 1.494-3.268C1.684-3.726 2.262-3.736 2.341-3.736C2.55-3.736 2.74-3.666 2.969-3.587C3.367-3.437 3.477-3.437 3.736-3.437C3.377-3.009 2.54-2.291 2.351-2.132L1.455-1.295C.777-.628 .428-.06 .428 .01C.428 .11 .548 .11 .548 .11C.628 .11 .648 .09 .707-.02C.936-.369 1.235-.638 1.554-.638C1.783-.638 1.883-.548 2.132-.259C2.301-.05 2.481 .11 2.77 .11C3.756 .11 4.334-1.156 4.334-1.425Z"/><path d="M15.022-3.457C15.022-3.656 14.832-3.656 14.693-3.656H8.725C8.586-3.656 8.397-3.656 8.397-3.457S8.586-3.258 8.735-3.258H14.683C14.832-3.258 15.022-3.258 15.022-3.457ZM15.022-1.524C15.022-1.724 14.832-1.724 14.683-1.724H8.735C8.586-1.724 8.397-1.724 8.397-1.524S8.586-1.325 8.725-1.325H14.693C14.832-1.325 15.022-1.325 15.022-1.524Z"/><path d="M20.895 0V-.309C20.228-.309 20.118-.309 20.118-.757V-6.914L18.684-6.804V-6.496C19.381-6.496 19.461-6.426 19.461-5.938V-.757C19.461-.309 19.351-.309 18.684-.309V0L19.79-.03L20.895 0Z"/><path d="M25.815-2.132C25.815-3.407 24.818-4.463 23.613-4.463C22.368-4.463 21.401-3.377 21.401-2.132C21.401-.847 22.437 .11 23.603 .11C24.808 .11 25.815-.867 25.815-2.132ZM24.988-2.212C24.988-1.853 24.988-1.315 24.769-.877C24.549-.428 24.111-.139 23.613-.139C23.185-.139 22.746-.349 22.477-.807C22.228-1.245 22.228-1.853 22.228-2.212C22.228-2.6 22.228-3.138 22.467-3.577C22.736-4.035 23.204-4.244 23.603-4.244C24.041-4.244 24.47-4.025 24.729-3.597S24.988-2.59 24.988-2.212Z"/><path d="M30.935-4.025C30.935-4.194 30.816-4.513 30.427-4.513C30.228-4.513 29.79-4.453 29.371-4.045C28.953-4.374 28.534-4.403 28.315-4.403C27.389-4.403 26.701-3.716 26.701-2.949C26.701-2.511 26.921-2.132 27.17-1.923C27.04-1.773 26.861-1.445 26.861-1.096C26.861-.787 26.99-.408 27.299-.209C26.701-.04 26.383 .389 26.383 .787C26.383 1.504 27.369 2.052 28.584 2.052C29.76 2.052 30.796 1.544 30.796 .767C30.796 .418 30.657-.09 30.148-.369C29.62-.648 29.043-.648 28.435-.648C28.186-.648 27.757-.648 27.688-.658C27.369-.697 27.16-1.006 27.16-1.325C27.16-1.365 27.16-1.594 27.329-1.793C27.718-1.514 28.126-1.484 28.315-1.484C29.242-1.484 29.929-2.172 29.929-2.939C29.929-3.308 29.77-3.676 29.521-3.905C29.879-4.244 30.238-4.294 30.417-4.294C30.417-4.294 30.487-4.294 30.517-4.284C30.407-4.244 30.358-4.134 30.358-4.015C30.358-3.846 30.487-3.726 30.647-3.726C30.746-3.726 30.935-3.796 30.935-4.025ZM29.182-2.949C29.182-2.68 29.172-2.361 29.023-2.112C28.943-1.993 28.714-1.714 28.315-1.714C27.449-1.714 27.449-2.71 27.449-2.939C27.449-3.208 27.459-3.527 27.608-3.776C27.688-3.895 27.917-4.174 28.315-4.174C29.182-4.174 29.182-3.178 29.182-2.949ZM30.278 .787C30.278 1.325 29.571 1.823 28.594 1.823C27.588 1.823 26.901 1.315 26.901 .787C26.901 .329 27.279-.04 27.718-.07H28.305C29.162-.07 30.278-.07 30.278 .787Z"/><path d="M35.327 3.377C35.327 3.337 35.307 3.317 35.287 3.288C34.829 2.799 34.151 1.992 33.733 .369C33.504-.538 33.414-1.564 33.414-2.491C33.414-5.111 34.042-6.944 35.237-8.239C35.327-8.329 35.327-8.369 35.327-8.369C35.327-8.468 35.247-8.468 35.207-8.468C35.058-8.468 34.52-7.871 34.39-7.721C33.374-6.516 32.727-4.722 32.727-2.501C32.727-1.086 32.976 .916 34.281 2.6C34.38 2.72 35.028 3.477 35.207 3.477C35.247 3.477 35.327 3.477 35.327 3.377Z"/><path d="M39.604 1.733C39.604 1.624 39.504 1.624 39.345 1.624C38.867 1.624 38.867 1.554 38.867 1.465C38.867 1.395 38.887 1.335 38.907 1.245L40.282-4.294C40.282-4.334 40.252-4.394 40.182-4.394C40.072-4.394 39.674-3.995 39.504-3.706C39.285-4.244 38.897-4.403 38.578-4.403C37.402-4.403 36.177-2.929 36.177-1.484C36.177-.508 36.765 .11 37.492 .11C37.92 .11 38.309-.13 38.668-.488L38.219 1.295C38.14 1.574 38.06 1.614 37.502 1.624C37.372 1.624 37.273 1.624 37.273 1.823C37.273 1.823 37.273 1.933 37.402 1.933C37.721 1.933 38.07 1.903 38.399 1.903C38.737 1.903 39.096 1.933 39.425 1.933C39.475 1.933 39.604 1.933 39.604 1.733ZM39.365-3.308C39.365-3.248 38.817-1.066 38.787-1.026C38.638-.747 38.08-.11 37.522-.11C36.924-.11 36.884-.877 36.884-1.046C36.884-1.524 37.173-2.61 37.343-3.029C37.651-3.766 38.169-4.184 38.578-4.184C39.225-4.184 39.365-3.377 39.365-3.308Z"/><path d="M45.007-7.273C45.007-7.382 44.917-7.472 44.807-7.472C44.738-7.472 44.668-7.442 44.638-7.382L41.181 2.112C41.131 2.242 41.131 2.291 41.131 2.291C41.131 2.401 41.221 2.491 41.331 2.491C41.46 2.491 41.49 2.421 41.55 2.252L44.957-7.093C45.007-7.223 45.007-7.273 45.007-7.273Z"/><path d="M48.862 2.391C48.862 2.361 48.862 2.341 48.693 2.172C47.448 .917 47.129-.966 47.129-2.491C47.129-4.224 47.507-5.958 48.733-7.203C48.862-7.323 48.862-7.342 48.862-7.372C48.862-7.442 48.822-7.472 48.763-7.472C48.663-7.472 47.766-6.795 47.179-5.529C46.671-4.433 46.551-3.328 46.551-2.491C46.551-1.714 46.661-.508 47.209 .618C47.806 1.843 48.663 2.491 48.763 2.491C48.822 2.491 48.862 2.461 48.862 2.391Z"/><path d="M53.613 0V-.309H53.295C52.398-.309 52.368-.418 52.368-.787V-6.376C52.368-6.615 52.368-6.635 52.139-6.635C51.521-5.998 50.645-5.998 50.326-5.998V-5.689C50.525-5.689 51.113-5.689 51.631-5.948V-.787C51.631-.428 51.601-.309 50.704-.309H50.386V0C50.734-.03 51.601-.03 52-.03S53.265-.03 53.613 0Z"/><path d="M63.548-2.491C63.548-2.69 63.359-2.69 63.22-2.69H57.79C57.651-2.69 57.461-2.69 57.461-2.491S57.651-2.291 57.79-2.291H63.22C63.359-2.291 63.548-2.291 63.548-2.491Z"/><path d="M70.423 1.733C70.423 1.624 70.323 1.624 70.164 1.624C69.685 1.624 69.685 1.554 69.685 1.465C69.685 1.395 69.705 1.335 69.725 1.245L71.1-4.294C71.1-4.334 71.07-4.394 71-4.394C70.891-4.394 70.492-3.995 70.323-3.706C70.104-4.244 69.715-4.403 69.396-4.403C68.221-4.403 66.995-2.929 66.995-1.484C66.995-.508 67.583 .11 68.311 .11C68.739 .11 69.127-.13 69.486-.488L69.038 1.295C68.958 1.574 68.878 1.614 68.32 1.624C68.191 1.624 68.091 1.624 68.091 1.823C68.091 1.823 68.091 1.933 68.221 1.933C68.54 1.933 68.888 1.903 69.217 1.903C69.556 1.903 69.915 1.933 70.243 1.933C70.293 1.933 70.423 1.933 70.423 1.733ZM70.183-3.308C70.183-3.248 69.636-1.066 69.606-1.026C69.456-.747 68.898-.11 68.34-.11C67.743-.11 67.703-.877 67.703-1.046C67.703-1.524 67.992-2.61 68.161-3.029C68.47-3.766 68.988-4.184 69.396-4.184C70.044-4.184 70.183-3.377 70.183-3.308Z"/><path d="M74.281-2.491C74.281-3.268 74.171-4.473 73.624-5.599C73.026-6.824 72.169-7.472 72.069-7.472C72.01-7.472 71.97-7.432 71.97-7.372C71.97-7.342 71.97-7.323 72.159-7.143C73.135-6.157 73.703-4.573 73.703-2.491C73.703-.787 73.335 .966 72.099 2.222C71.97 2.341 71.97 2.361 71.97 2.391C71.97 2.451 72.01 2.491 72.069 2.491C72.169 2.491 73.066 1.813 73.653 .548C74.161-.548 74.281-1.654 74.281-2.491Z"/><path d="M78.315-2.491C78.315-3.905 78.066-5.908 76.761-7.592C76.661-7.711 76.014-8.468 75.834-8.468C75.784-8.468 75.715-8.448 75.715-8.369C75.715-8.329 75.735-8.299 75.774-8.269C76.253-7.751 76.9-6.944 77.309-5.36C77.538-4.453 77.628-3.427 77.628-2.501C77.628-1.494 77.538-.478 77.279 .498C76.9 1.893 76.312 2.69 75.804 3.248C75.715 3.337 75.715 3.377 75.715 3.377C75.715 3.457 75.784 3.477 75.834 3.477C75.984 3.477 76.532 2.869 76.651 2.73C77.667 1.524 78.315-.269 78.315-2.491Z"/></g></g></symbol>
+<!-- s -->
+<symbol id="eq-s" viewBox="0 -4.289 4.67 4.289" overflow="visible"><g><g fill="currentColor"><path d="M3.945-1.544C3.945-1.903 3.756-2.152 3.636-2.271C3.367-2.55 3.078-2.6 2.64-2.69C2.281-2.77 1.883-2.839 1.883-3.288C1.883-3.577 2.122-4.184 2.999-4.184C3.248-4.184 3.746-4.115 3.895-3.726C3.616-3.716 3.417-3.497 3.417-3.278C3.417-3.138 3.507-2.989 3.726-2.989S4.184-3.158 4.184-3.547C4.184-3.995 3.756-4.403 2.999-4.403C1.684-4.403 1.315-3.387 1.315-2.949C1.315-2.172 2.052-2.022 2.341-1.963C2.859-1.863 3.377-1.753 3.377-1.205C3.377-.946 3.148-.11 1.953-.11C1.813-.11 1.046-.11 .817-.638C1.196-.588 1.445-.887 1.445-1.166C1.445-1.395 1.285-1.514 1.076-1.514C.817-1.514 .518-1.305 .518-.857C.518-.289 1.086 .11 1.943 .11C3.557 .11 3.945-1.096 3.945-1.544Z"/></g></g></symbol>
+<!-- \kappa -->
+<symbol id="eq-kappa" viewBox="0 -4.289 5.74 4.289" overflow="visible"><g><g fill="currentColor"><path d="M5.44-1.425C5.44-1.524 5.35-1.524 5.32-1.524C5.22-1.524 5.21-1.484 5.181-1.345C4.991-.658 4.762-.11 4.314-.11C4.105-.11 3.995-.239 3.995-.588C3.995-.737 4.035-.976 4.075-1.146C4.095-1.235 4.125-1.365 4.125-1.474C4.125-2.411 2.75-2.481 2.192-2.501C2.521-2.68 2.839-2.949 3.108-3.178C3.567-3.567 3.856-3.806 4.254-3.975C4.234-3.925 4.204-3.806 4.204-3.756C4.204-3.636 4.274-3.407 4.583-3.407C4.902-3.407 5.121-3.696 5.121-3.945C5.121-4.035 5.081-4.294 4.722-4.294C4.115-4.294 3.527-3.796 3.088-3.427C2.411-2.849 2.172-2.7 1.813-2.58L2.012-3.357C2.072-3.616 2.192-4.085 2.192-4.134C2.192-4.304 2.072-4.403 1.903-4.403C1.873-4.403 1.594-4.403 1.504-4.045L.588-.389C.548-.249 .548-.229 .548-.159C.548 .02 .687 .11 .837 .11C1.136 .11 1.196-.13 1.275-.448C1.375-.807 1.315-.618 1.743-2.291C2.58-2.262 3.447-2.092 3.447-1.445C3.447-1.375 3.447-1.325 3.427-1.225C3.387-1.066 3.377-.956 3.377-.877C3.377-.289 3.776 .11 4.294 .11C4.613 .11 4.872-.07 5.071-.408C5.32-.827 5.44-1.425 5.44-1.425Z"/></g></g></symbol>
+<!-- \displaystyle g = \underbrace{\dot\mu}_{\text{drift}} + \underbrace{\dot s\,\zeta}_{\text{tilt}} + \underbrace{s\,\dot\zeta}_{\text{ridge}} -->
+<symbol id="eq-growth" viewBox="0 -8.903 94.331 25.834" overflow="visible"><g><g fill="currentColor"><path d="M3.587 .667L4.692-3.756C4.702-3.816 4.722-3.866 4.722-3.935C4.722-4.105 4.603-4.204 4.433-4.204C4.334-4.204 4.065-4.134 4.025-3.776C3.846-4.144 3.497-4.403 3.098-4.403C1.963-4.403 .727-3.009 .727-1.574C.727-.588 1.335 0 2.052 0C2.64 0 3.108-.468 3.208-.578L3.218-.568L2.889 .747C2.849 .837 2.511 1.823 1.455 1.823C1.265 1.823 .936 1.813 .658 1.724C.956 1.634 1.066 1.375 1.066 1.205C1.066 1.046 .956 .857 .687 .857C.468 .857 .149 1.036 .149 1.435C.149 1.843 .518 2.042 1.474 2.042C2.72 2.042 3.437 1.265 3.587 .667ZM3.875-3.178L3.397-1.275C3.337-1.016 3.108-.767 2.889-.578C2.68-.399 2.371-.219 2.082-.219C1.584-.219 1.435-.737 1.435-1.136C1.435-1.614 1.724-2.79 1.993-3.298C2.262-3.786 2.69-4.184 3.108-4.184C3.766-4.184 3.905-3.377 3.905-3.328S3.885-3.218 3.875-3.178Z"/><path d="M15.06-3.457C15.06-3.656 14.87-3.656 14.731-3.656H8.763C8.624-3.656 8.435-3.656 8.435-3.457S8.624-3.258 8.773-3.258H14.721C14.87-3.258 15.06-3.258 15.06-3.457ZM15.06-1.524C15.06-1.724 14.87-1.724 14.721-1.724H8.773C8.624-1.724 8.435-1.724 8.435-1.524S8.624-1.325 8.763-1.325H14.731C14.87-1.325 15.06-1.325 15.06-1.524Z"/><path d="M28.165-6.017C28.165-6.286 27.936-6.546 27.637-6.546C27.299-6.546 27.099-6.267 27.099-6.017C27.099-5.748 27.328-5.489 27.627-5.489C27.966-5.489 28.165-5.768 28.165-6.017Z"/><path d="M30.057-1.425C30.057-1.524 29.967-1.524 29.937-1.524C29.837-1.524 29.827-1.484 29.797-1.345C29.628-.697 29.449-.11 29.04-.11C28.771-.11 28.741-.369 28.741-.568C28.741-.787 28.861-1.255 28.941-1.604L29.22-2.68C29.25-2.829 29.349-3.208 29.389-3.357C29.439-3.587 29.538-3.965 29.538-4.025C29.538-4.204 29.399-4.294 29.25-4.294C29.2-4.294 28.941-4.284 28.861-3.945L28.393-2.082L28.134-1.066C28.124-1.016 27.646-.11 26.839-.11C26.34-.11 26.101-.438 26.101-.976C26.101-1.265 26.171-1.544 26.241-1.823L26.659-3.497C26.709-3.706 26.809-4.085 26.809-4.134C26.809-4.304 26.689-4.403 26.52-4.403C26.49-4.403 26.211-4.394 26.121-4.045L24.687 1.724C24.657 1.843 24.657 1.883 24.657 1.883C24.657 2.032 24.766 2.152 24.936 2.152C25.145 2.152 25.264 1.973 25.284 1.943C25.324 1.853 25.454 1.335 25.832-.199C26.151 .07 26.599 .11 26.799 .11C27.496 .11 27.885-.339 28.124-.618C28.213-.169 28.582 .11 29.02 .11C29.369 .11 29.598-.12 29.758-.438C29.927-.797 30.057-1.425 30.057-1.425Z"/><path d="M22.976 5.842V5.205C22.976 4.976 22.976 4.926 22.836 4.926C22.229 4.916 21.242 4.836 20.346 4.398C19.27 3.86 18.861 3.232 18.612 2.844C18.582 2.794 18.522 2.794 18.393 2.794C18.164 2.794 18.154 2.804 18.154 3.053V3.212C19.509 5.653 21.75 6.121 22.767 6.121C22.976 6.121 22.976 6.111 22.976 5.842Z"/><path d="M27.598 7.994V7.835C26.244 5.394 24.002 4.926 22.986 4.926C22.777 4.926 22.777 4.936 22.777 5.205V5.842C22.777 6.072 22.777 6.121 22.916 6.121C23.524 6.131 24.51 6.211 25.407 6.649C26.483 7.187 26.891 7.815 27.14 8.204C27.17 8.253 27.23 8.253 27.359 8.253C27.588 8.253 27.598 8.243 27.598 7.994Z"/><path d="M31.942 5.842V5.205C31.942 4.936 31.942 4.926 31.733 4.926C30.717 4.926 28.475 5.404 27.12 7.835V7.994C27.12 8.243 27.13 8.253 27.359 8.253C27.549 8.253 27.559 8.243 27.608 8.174C28.425 6.869 29.8 6.161 31.823 6.121C31.942 6.121 31.942 6.052 31.942 5.842Z"/><path d="M36.565 3.212V3.053C36.565 2.804 36.555 2.794 36.326 2.794C36.137 2.794 36.127 2.804 36.077 2.874C35.26 4.179 33.885 4.886 31.863 4.926C31.743 4.926 31.743 4.996 31.743 5.205V5.842C31.743 6.111 31.743 6.121 31.952 6.121C32.968 6.121 35.21 5.643 36.565 3.212Z"/><path d="M23.735 15.575V15.324C23.268 15.324 23.212 15.275 23.212 14.933V10.735L22.166 10.812V11.063C22.633 11.063 22.689 11.112 22.689 11.453V12.897C22.431 12.646 22.096 12.499 21.713 12.499C20.785 12.499 20.004 13.197 20.004 14.075C20.004 14.947 20.743 15.645 21.629 15.645C22.201 15.645 22.543 15.338 22.661 15.212V15.645L23.735 15.575ZM22.661 14.843C22.48 15.17 22.124 15.449 21.671 15.449C21.28 15.449 21.001 15.219 20.862 15.017C20.722 14.808 20.639 14.529 20.639 14.082C20.639 13.922 20.639 13.399 20.925 13.071C21.204 12.757 21.545 12.695 21.748 12.695C22.082 12.695 22.382 12.848 22.577 13.099C22.661 13.211 22.661 13.218 22.661 13.35V14.843Z"/><path d="M26.922 12.946C26.922 12.709 26.699 12.499 26.371 12.499C26.022 12.499 25.639 12.716 25.429 13.246H25.422V12.499L24.425 12.576V12.827C24.892 12.827 24.948 12.876 24.948 13.218V15.024C24.948 15.324 24.878 15.324 24.425 15.324V15.575C24.46 15.575 24.934 15.547 25.22 15.547L26.127 15.575V15.324H25.987C25.471 15.324 25.471 15.247 25.471 15.01V13.985C25.471 13.399 25.743 12.695 26.406 12.695C26.343 12.743 26.287 12.834 26.287 12.946C26.287 13.176 26.468 13.266 26.601 13.266C26.768 13.266 26.922 13.155 26.922 12.946Z"/><path d="M29.108 15.575V15.324C28.703 15.324 28.633 15.324 28.633 15.031V12.499L27.608 12.576V12.827C28.048 12.827 28.11 12.869 28.11 13.211V15.024C28.11 15.324 28.041 15.324 27.587 15.324V15.575C27.587 15.575 28.089 15.547 28.368 15.547C28.612 15.547 28.864 15.554 29.108 15.575ZM28.724 11.377C28.724 11.153 28.55 10.972 28.327 10.972C28.089 10.972 27.929 11.167 27.929 11.37C27.929 11.593 28.103 11.774 28.327 11.774C28.564 11.774 28.724 11.579 28.724 11.377Z"/><path d="M32.228 11.174C32.228 10.874 31.928 10.665 31.544 10.665C30.994 10.665 30.366 11.056 30.366 11.788V12.569H29.766V12.82H30.366V15.024C30.366 15.324 30.296 15.324 29.843 15.324V15.575C29.878 15.575 30.352 15.547 30.638 15.547L31.544 15.575V15.324H31.405C30.889 15.324 30.889 15.247 30.889 15.01V12.82H31.761V12.569H30.861V11.788C30.861 11.153 31.238 10.86 31.537 10.86C31.6 10.86 31.67 10.874 31.74 10.895C31.642 10.951 31.586 11.063 31.586 11.174C31.586 11.363 31.719 11.495 31.907 11.495S32.228 11.363 32.228 11.174Z"/><path d="M34.537 14.696V14.313H34.3V14.689C34.3 15.163 34.077 15.421 33.805 15.421C33.324 15.421 33.324 14.836 33.324 14.71V12.82H34.412V12.569H33.324V11.286H33.087C33.08 11.914 32.794 12.604 32.124 12.625V12.82H32.773V14.703C32.773 15.484 33.359 15.645 33.749 15.645C34.217 15.645 34.537 15.247 34.537 14.696Z"/><path d="M45.169-2.491C45.169-2.69 44.98-2.69 44.841-2.69H42.061V-5.479C42.061-5.619 42.061-5.808 41.862-5.808S41.662-5.619 41.662-5.479V-2.69H38.873C38.733-2.69 38.544-2.69 38.544-2.491S38.733-2.291 38.873-2.291H41.662V.498C41.662 .638 41.662 .827 41.862 .827S42.061 .638 42.061 .498V-2.291H44.841C44.98-2.291 45.169-2.291 45.169-2.491Z"/><path d="M54.068-6.017C54.068-6.286 53.838-6.546 53.54-6.546C53.201-6.546 53.002-6.267 53.002-6.017C53.002-5.748 53.231-5.489 53.53-5.489C53.868-5.489 54.068-5.768 54.068-6.017Z"/><path d="M54.595-1.544C54.595-1.903 54.406-2.152 54.286-2.271C54.017-2.55 53.728-2.6 53.29-2.69C52.931-2.77 52.533-2.839 52.533-3.288C52.533-3.577 52.772-4.184 53.649-4.184C53.898-4.184 54.396-4.115 54.545-3.726C54.266-3.716 54.067-3.497 54.067-3.278C54.067-3.138 54.157-2.989 54.376-2.989S54.834-3.158 54.834-3.547C54.834-3.995 54.406-4.403 53.649-4.403C52.334-4.403 51.965-3.387 51.965-2.949C51.965-2.172 52.702-2.022 52.991-1.963C53.509-1.863 54.027-1.753 54.027-1.205C54.027-.946 53.798-.11 52.603-.11C52.463-.11 51.696-.11 51.467-.638C51.845-.588 52.095-.887 52.095-1.166C52.095-1.395 51.935-1.514 51.726-1.514C51.467-1.514 51.168-1.305 51.168-.857C51.168-.289 51.736 .11 52.593 .11C54.207 .11 54.595-1.096 54.595-1.544Z"/><path d="M60.816 .837C60.816 .458 60.627 .249 60.547 .169C60.378-.02 60.188-.08 59.601-.279C58.804-.548 58.644-.598 58.405-.807C57.987-1.186 57.987-1.753 57.987-1.943C57.987-3.487 59.202-5.23 60.208-5.768C60.388-5.589 60.617-5.589 60.816-5.589C61.065-5.589 61.703-5.589 61.703-5.898C61.703-6.147 61.304-6.167 60.906-6.167C60.796-6.167 60.527-6.167 60.268-6.067C60.218-6.187 60.198-6.237 60.198-6.446C60.198-6.585 60.248-6.814 60.248-6.814C60.248-6.894 60.198-6.944 60.129-6.944C59.949-6.944 59.949-6.486 59.949-6.456C59.949-6.286 59.979-6.107 60.059-5.958C59.013-5.43 57.439-3.597 57.439-1.664C57.439-.259 58.345 .04 59.063 .279C59.361 .389 59.381 .389 59.67 .488C59.879 .558 60.288 .697 60.288 1.166C60.288 1.435 60.099 1.823 59.73 1.823C59.471 1.823 59.202 1.704 58.993 1.524C58.923 1.465 58.913 1.455 58.873 1.455C58.823 1.455 58.774 1.494 58.774 1.564C58.774 1.664 59.202 2.042 59.73 2.042C60.348 2.042 60.816 1.405 60.816 .837ZM61.444-5.888C61.364-5.858 61.264-5.808 60.826-5.808C60.617-5.808 60.547-5.808 60.437-5.878C60.587-5.948 60.766-5.948 60.896-5.948C61.224-5.948 61.264-5.938 61.444-5.888Z"/><path d="M51.978 5.842V5.205C51.978 4.976 51.978 4.926 51.839 4.926C51.231 4.916 50.245 4.836 49.348 4.398C48.272 3.86 47.864 3.232 47.615 2.844C47.585 2.794 47.525 2.794 47.396 2.794C47.166 2.794 47.156 2.804 47.156 3.053V3.212C48.511 5.653 50.753 6.121 51.769 6.121C51.978 6.121 51.978 6.111 51.978 5.842Z"/><path d="M56.601 7.994V7.835C55.246 5.394 53.005 4.926 51.988 4.926C51.779 4.926 51.779 4.936 51.779 5.205V5.842C51.779 6.072 51.779 6.121 51.919 6.121C52.526 6.131 53.513 6.211 54.409 6.649C55.485 7.187 55.894 7.815 56.143 8.204C56.173 8.253 56.232 8.253 56.362 8.253C56.591 8.253 56.601 8.243 56.601 7.994Z"/><path d="M60.945 5.842V5.205C60.945 4.936 60.945 4.926 60.736 4.926C59.719 4.926 57.478 5.404 56.123 7.835V7.994C56.123 8.243 56.133 8.253 56.362 8.253C56.551 8.253 56.561 8.243 56.611 8.174C57.428 6.869 58.803 6.161 60.825 6.121C60.945 6.121 60.945 6.052 60.945 5.842Z"/><path d="M65.568 3.212V3.053C65.568 2.804 65.558 2.794 65.328 2.794C65.139 2.794 65.129 2.804 65.079 2.874C64.262 4.179 62.888 4.886 60.865 4.926C60.746 4.926 60.746 4.996 60.746 5.205V5.842C60.746 6.111 60.746 6.121 60.955 6.121C61.971 6.121 64.213 5.643 65.568 3.212Z"/><path d="M53.608 14.696V14.313H53.371V14.689C53.371 15.163 53.148 15.421 52.876 15.421C52.395 15.421 52.395 14.836 52.395 14.71V12.82H53.483V12.569H52.395V11.286H52.158C52.151 11.914 51.865 12.604 51.195 12.625V12.82H51.844V14.703C51.844 15.484 52.43 15.645 52.82 15.645C53.288 15.645 53.608 15.247 53.608 14.696Z"/><path d="M56.017 15.575V15.324C55.613 15.324 55.543 15.324 55.543 15.031V12.499L54.518 12.576V12.827C54.957 12.827 55.02 12.869 55.02 13.211V15.024C55.02 15.324 54.95 15.324 54.497 15.324V15.575C54.497 15.575 54.999 15.547 55.278 15.547C55.522 15.547 55.773 15.554 56.017 15.575ZM55.634 11.377C55.634 11.153 55.459 10.972 55.236 10.972C54.999 10.972 54.839 11.167 54.839 11.37C54.839 11.593 55.013 11.774 55.236 11.774C55.473 11.774 55.634 11.579 55.634 11.377Z"/><path d="M58.322 15.575V15.324C57.868 15.324 57.799 15.324 57.799 15.024V10.735L56.753 10.812V11.063C57.22 11.063 57.276 11.112 57.276 11.453V15.024C57.276 15.324 57.206 15.324 56.753 15.324V15.575C56.753 15.575 57.255 15.547 57.534 15.547C57.799 15.547 58.057 15.554 58.322 15.575Z"/><path d="M61.233 14.696V14.313H60.996V14.689C60.996 15.163 60.773 15.421 60.501 15.421C60.019 15.421 60.019 14.836 60.019 14.71V12.82H61.107V12.569H60.019V11.286H59.782C59.775 11.914 59.489 12.604 58.82 12.625V12.82H59.468V14.703C59.468 15.484 60.054 15.645 60.445 15.645C60.912 15.645 61.233 15.247 61.233 14.696Z"/><path d="M74.172-2.491C74.172-2.69 73.983-2.69 73.843-2.69H71.064V-5.479C71.064-5.619 71.064-5.808 70.864-5.808S70.665-5.619 70.665-5.479V-2.69H67.876C67.736-2.69 67.547-2.69 67.547-2.491S67.736-2.291 67.876-2.291H70.665V.498C70.665 .638 70.665 .827 70.864 .827S71.064 .638 71.064 .498V-2.291H73.843C73.983-2.291 74.172-2.291 74.172-2.491Z"/><path d="M83.598-1.544C83.598-1.903 83.409-2.152 83.289-2.271C83.02-2.55 82.731-2.6 82.293-2.69C81.934-2.77 81.536-2.839 81.536-3.288C81.536-3.577 81.775-4.184 82.651-4.184C82.9-4.184 83.399-4.115 83.548-3.726C83.269-3.716 83.07-3.497 83.07-3.278C83.07-3.138 83.159-2.989 83.379-2.989S83.837-3.158 83.837-3.547C83.837-3.995 83.409-4.403 82.651-4.403C81.336-4.403 80.968-3.387 80.968-2.949C80.968-2.172 81.705-2.022 81.994-1.963C82.512-1.863 83.03-1.753 83.03-1.205C83.03-.946 82.801-.11 81.605-.11C81.466-.11 80.699-.11 80.47-.638C80.848-.588 81.097-.887 81.097-1.166C81.097-1.395 80.938-1.514 80.729-1.514C80.47-1.514 80.171-1.305 80.171-.857C80.171-.289 80.739 .11 81.595 .11C83.209 .11 83.598-1.096 83.598-1.544Z"/><path d="M89.889-8.647C89.889-8.916 89.66-9.175 89.361-9.175C89.023-9.175 88.823-8.896 88.823-8.647C88.823-8.378 89.052-8.119 89.351-8.119C89.69-8.119 89.889-8.397 89.889-8.647Z"/><path d="M89.819 .837C89.819 .458 89.629 .249 89.55 .169C89.38-.02 89.191-.08 88.603-.279C87.806-.548 87.647-.598 87.408-.807C86.989-1.186 86.989-1.753 86.989-1.943C86.989-3.487 88.205-5.23 89.211-5.768C89.39-5.589 89.619-5.589 89.819-5.589C90.068-5.589 90.705-5.589 90.705-5.898C90.705-6.147 90.307-6.167 89.908-6.167C89.799-6.167 89.53-6.167 89.271-6.067C89.221-6.187 89.201-6.237 89.201-6.446C89.201-6.585 89.251-6.814 89.251-6.814C89.251-6.894 89.201-6.944 89.131-6.944C88.952-6.944 88.952-6.486 88.952-6.456C88.952-6.286 88.982-6.107 89.061-5.958C88.015-5.43 86.441-3.597 86.441-1.664C86.441-.259 87.348 .04 88.065 .279C88.364 .389 88.384 .389 88.673 .488C88.882 .558 89.291 .697 89.291 1.166C89.291 1.435 89.101 1.823 88.733 1.823C88.474 1.823 88.205 1.704 87.995 1.524C87.926 1.465 87.916 1.455 87.876 1.455C87.826 1.455 87.776 1.494 87.776 1.564C87.776 1.664 88.205 2.042 88.733 2.042C89.35 2.042 89.819 1.405 89.819 .837ZM90.446-5.888C90.367-5.858 90.267-5.808 89.829-5.808C89.619-5.808 89.55-5.808 89.44-5.878C89.59-5.948 89.769-5.948 89.898-5.948C90.227-5.948 90.267-5.938 90.446-5.888Z"/><path d="M80.981 5.842V5.205C80.981 4.976 80.981 4.926 80.842 4.926C80.234 4.916 79.248 4.836 78.351 4.398C77.275 3.86 76.866 3.232 76.617 2.844C76.588 2.794 76.528 2.794 76.398 2.794C76.169 2.794 76.159 2.804 76.159 3.053V3.212C77.514 5.653 79.756 6.121 80.772 6.121C80.981 6.121 80.981 6.111 80.981 5.842Z"/><path d="M85.604 7.994V7.835C84.249 5.394 82.007 4.926 80.991 4.926C80.782 4.926 80.782 4.936 80.782 5.205V5.842C80.782 6.072 80.782 6.121 80.921 6.121C81.529 6.131 82.515 6.211 83.412 6.649C84.488 7.187 84.896 7.815 85.145 8.204C85.175 8.253 85.235 8.253 85.365 8.253C85.594 8.253 85.604 8.243 85.604 7.994Z"/><path d="M89.948 5.842V5.205C89.948 4.936 89.948 4.926 89.738 4.926C88.722 4.926 86.481 5.404 85.126 7.835V7.994C85.126 8.243 85.136 8.253 85.365 8.253C85.554 8.253 85.564 8.243 85.614 8.174C86.431 6.869 87.806 6.161 89.828 6.121C89.948 6.121 89.948 6.052 89.948 5.842Z"/><path d="M94.57 3.212V3.053C94.57 2.804 94.56 2.794 94.331 2.794C94.142 2.794 94.132 2.804 94.082 2.874C93.265 4.179 91.89 4.886 89.868 4.926C89.748 4.926 89.748 4.996 89.748 5.205V5.842C89.748 6.111 89.748 6.121 89.958 6.121C90.974 6.121 93.215 5.643 94.57 3.212Z"/><path d="M79.562 12.946C79.562 12.709 79.339 12.499 79.011 12.499C78.662 12.499 78.279 12.716 78.07 13.246H78.063V12.499L77.065 12.576V12.827C77.533 12.827 77.588 12.876 77.588 13.218V15.024C77.588 15.324 77.519 15.324 77.065 15.324V15.575C77.1 15.575 77.574 15.547 77.86 15.547L78.767 15.575V15.324H78.627C78.111 15.324 78.111 15.247 78.111 15.01V13.985C78.111 13.399 78.383 12.695 79.046 12.695C78.983 12.743 78.927 12.834 78.927 12.946C78.927 13.176 79.109 13.266 79.241 13.266C79.409 13.266 79.562 13.155 79.562 12.946Z"/><path d="M81.748 15.575V15.324C81.343 15.324 81.274 15.324 81.274 15.031V12.499L80.248 12.576V12.827C80.688 12.827 80.75 12.869 80.75 13.211V15.024C80.75 15.324 80.681 15.324 80.227 15.324V15.575C80.227 15.575 80.73 15.547 81.009 15.547C81.253 15.547 81.504 15.554 81.748 15.575ZM81.364 11.377C81.364 11.153 81.19 10.972 80.967 10.972C80.73 10.972 80.569 11.167 80.569 11.37C80.569 11.593 80.743 11.774 80.967 11.774C81.204 11.774 81.364 11.579 81.364 11.377Z"/><path d="M86.144 15.575V15.324C85.677 15.324 85.621 15.275 85.621 14.933V10.735L84.575 10.812V11.063C85.042 11.063 85.098 11.112 85.098 11.453V12.897C84.84 12.646 84.505 12.499 84.122 12.499C83.194 12.499 82.413 13.197 82.413 14.075C82.413 14.947 83.152 15.645 84.038 15.645C84.61 15.645 84.952 15.338 85.07 15.212V15.645L86.144 15.575ZM85.07 14.843C84.889 15.17 84.533 15.449 84.08 15.449C83.689 15.449 83.411 15.219 83.271 15.017C83.132 14.808 83.048 14.529 83.048 14.082C83.048 13.922 83.048 13.399 83.334 13.071C83.613 12.757 83.954 12.695 84.157 12.695C84.491 12.695 84.791 12.848 84.987 13.099C85.07 13.211 85.07 13.218 85.07 13.35V14.843Z"/><path d="M90.293 12.785C90.293 12.625 90.161 12.43 89.882 12.43C89.777 12.43 89.401 12.451 89.073 12.75C88.864 12.597 88.571 12.499 88.264 12.499C87.546 12.499 87.023 12.981 87.023 13.525C87.023 13.796 87.162 14.048 87.357 14.229C87.302 14.292 87.148 14.522 87.148 14.794C87.148 14.884 87.169 15.212 87.441 15.414C87.127 15.519 86.765 15.749 86.765 16.112C86.765 16.621 87.532 17.004 88.473 17.004C89.359 17.004 90.182 16.656 90.182 16.098C90.182 15.889 90.098 15.512 89.715 15.303C89.303 15.087 88.892 15.087 88.215 15.087C88.062 15.087 87.811 15.087 87.755 15.08C87.532 15.031 87.406 14.822 87.406 14.619C87.406 14.445 87.455 14.389 87.497 14.333C87.601 14.396 87.853 14.55 88.257 14.55C88.975 14.55 89.498 14.068 89.498 13.525C89.498 13.253 89.373 13.036 89.205 12.855C89.519 12.632 89.791 12.625 89.91 12.625C89.882 12.653 89.847 12.681 89.847 12.792C89.847 12.932 89.952 13.015 90.07 13.015C90.168 13.015 90.293 12.946 90.293 12.785ZM88.94 13.525C88.94 13.636 88.94 13.915 88.801 14.096C88.703 14.215 88.515 14.34 88.264 14.34C87.581 14.34 87.581 13.671 87.581 13.525C87.581 13.413 87.581 13.134 87.72 12.953C87.818 12.834 88.006 12.709 88.257 12.709C88.94 12.709 88.94 13.378 88.94 13.525ZM89.756 16.105C89.756 16.474 89.205 16.795 88.473 16.795S87.19 16.467 87.19 16.105C87.19 15.861 87.413 15.561 87.859 15.554H88.264C88.885 15.554 89.756 15.554 89.756 16.105Z"/><path d="M93.727 14.738C93.727 14.71 93.714 14.64 93.609 14.64C93.518 14.64 93.504 14.682 93.483 14.752C93.267 15.317 92.737 15.421 92.486 15.421C92.158 15.421 91.845 15.275 91.635 15.01C91.377 14.682 91.37 14.257 91.37 13.985H93.532C93.679 13.985 93.727 13.985 93.727 13.831C93.727 13.218 93.386 12.464 92.347 12.464C91.433 12.464 90.736 13.19 90.736 14.048C90.736 14.933 91.51 15.645 92.437 15.645C93.379 15.645 93.727 14.891 93.727 14.738ZM93.239 13.803H91.377C91.454 12.82 92.082 12.66 92.347 12.66C93.204 12.66 93.232 13.629 93.239 13.803Z"/></g></g></symbol>
+</svg>
+
+<script>
+  // Play the animation unless the viewer prefers reduced motion; the controls stay either way
+  (() => {
+    const video = document.getElementById("wave-video");
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.play().catch(() => {});
+    }
+  })();
+</script>
+
+</body></html>
