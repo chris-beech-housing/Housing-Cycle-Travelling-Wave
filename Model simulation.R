@@ -11,47 +11,63 @@
 ##   - Log-logistic structure maintained by PARTIAL projection onto
 ##     the logistic manifold each step; this projection is what splits
 ##     the realised dynamics into aggregate drift (μ̇), reshaping (ṡ·z),
-##     and the residual ridge — see §3.2. With g_bar = 0 the only
+##     and the residual ridge — see §3.3. Outside the crash the only
 ##     applied growth is the ridge; drift and reshaping are emergent.
-##   - Replicator dynamics (§3.5): capital density, driven by relative
-##     growth (g − ḡ), reallocates in synchrony with the ridge and
-##     numerically exhibits the same advection speed κ
-##   - Crash trigger (§4): activates when the ridge peak reaches the
-##     resolvable margin — Δz consumed, no adjacent lower segment left
-##     to target — independent of growth amplitude
+##   - Replicator dynamics (§4.2): the capital share is driven by
+##     the applied growth relative to its capital-weighted mean, not
+##     by the pull towards the fit. Divided by its share at the start
+##     of the cycle, it travels with the ridge at speed κ
+##   - Crash trigger (§3.6): activates when the wave peak reaches the
+##     resolvable margin, Δz consumed, independent of growth amplitude
+##   - Capital starts at shares of value, proportional to price as the
+##     quantiles hold equal numbers of transactions (§4.2), and restarts at
+##     them at the low point, the end of each imposed crash (§6). Growth is
+##     zero from there to the trough, so the next wave starts from them, as
+##     the relative price index (fig:relative_price_index) restarts at the
+##     August 2009 trough
+##   - The ridge's centre starts at z_max and ends at z_min, beyond the
+##     outermost quantiles at |z| = 6.45, so the timing is set by κ and the
+##     resolvable span (§3.6, §6). While the centre is beyond them, the
+##     quantiles see only the ridge's flank
 ##
 ## The crash field itself is illustrative: it models the qualitative
-## prediction of §4 (monotonic correction propagating upward from
+## prediction of §5.2 (monotonic correction propagating upward from
 ## the margin) without claiming a derived functional form for the
-## correction dynamics. The recovery between cycles is similarly
-## illustrative; the paper has one completed crash observation and
-## does not propose a recovery mechanism.
+## correction dynamics. Its rate and the speed of its front give 2008's
+## fall by decile (§5.2). The recovery between cycles is similarly
+## illustrative; the paper has one completed crash observation and does
+## not propose a recovery mechanism.
 ##
-## Cycle 2 uses different growth amplitude, background growth, and
-## noise to demonstrate that the travelling wave's ordering is
-## independent of aggregate growth rates (§2.1).
+## Cycle 2 uses a smaller growth amplitude, and so lower aggregate
+## growth: 0.10 and 0.04 a year are in the ratio of the measured ridge
+## amplitudes, 6.9 and 2.8 percentage points a year (§8.3, §6).
+## The ordering is unchanged, as in the data (§2.1).
 ##
 ## All traversal timing is endogenous from κ and the distributional
 ## geometry. The initial μ and s are fitted from the empirical data.
 ##
 ## Prices are initialised at the empirical cross-sectional median
 ## prices from the first month of the price-per-square-metre dataset,
-## and log-logistic shape preservation uses the same projection as
-## the null model simulation.
+## and each month they are pulled 5% of the way back towards the
+## logistic fit, which preserves the log-logistic shape (§6).
 ## ------------------------------------------------------------------
 
 library(tidyverse)
 library(slider)
-library(plotly)
-
-set.seed(42)
+library(patchwork)
 
 ## ── Empirical initial prices ───────────────────────────────────────
-## Same initialisation as the null model simulation.
+## The first month's median price per square metre at each of the 317
+## quantiles (§6).
 
 setwd("/Users/chrisbeech/Documents/UK housing analysis")
 
-psqm <- read_csv("Data/pp-stampduty-psqm.csv")
+## The paper's five columns; the file also carries the characteristics used by
+## the Bank of England replication scripts
+psqm <- read_csv(
+  "Data/pp-stampduty-psqm.csv",
+  col_select = c(`Date of Transfer`, `Local Authority`, Region, `Property Type`, Price_inc_Stamp_Duty)
+)
 
 n_quantiles <- 317
 
@@ -67,34 +83,36 @@ initial_prices <-
 
 ## ── Parameters ──────────────────────────────────────────────────────
 
-kappa <- 1.1 # advection speed in z-space (per year)
+kappa <- 1.065 # advection speed in z-space (per year): the average rate of §3.6
 sigma_width <- 2.0 # width of the Gaussian growth profile in z-space
 
 ## Cycle 1 growth parameters
-g_bar_1 <- 0 # background annual growth rate
 g_amplitude_1 <- 0.10 # amplitude of the growth peak
-noise_sd_1 <- 0.001 # monthly noise
-crash_amplitude_1 <- 0.05 # peak monthly negative growth at the margin
-crash_speed_1 <- 12 # months for crash front to propagate
+crash_amplitude_1 <- 0.018 # monthly negative growth below the correction front
+crash_length_1 <- 12 # months the correction lasts
 
-## Cycle 2 growth parameters — deliberately different to demonstrate
-## that the travelling wave ordering is independent of growth rates
-g_bar_2 <- 0 # lower background growth
+## Cycle 2 growth parameters — a smaller amplitude, in the ratio of the
+## measured ridge amplitudes (§8.3)
 g_amplitude_2 <- 0.04 # smaller amplitude
-noise_sd_2 <- 0.0005 # monthly noise
-crash_amplitude_2 <- 0.03 # peak monthly negative growth at the margin
-crash_speed_2 <- 12 # months for crash front to propagate
+crash_amplitude_2 <- 0.011 # monthly negative growth below the correction front
+crash_length_2 <- 12 # months the correction lasts
+
+## The correction front crosses the resolvable span, from the margin up, in
+## 8 months. With the first cycle's rate, the annual return falls to -0.14 at
+## the lowest decile and -0.10 at the highest, as in 2008 (§5.2)
+crash_front_m <- 8
 
 ## Recovery duration (illustrative)
 recovery_m <- 12
 
 ## ── Logistic coordinates ───────────────────────────────────────────
-## Same as null model.
+## Each quantile's midpoint, q, and its log-odds, z (§3.2).
 
 q_vals <- ((1:n_quantiles) - 0.5) / n_quantiles
 logit_q <- log(q_vals / (1 - q_vals))
 
-## Log-logistic shape preservation (same as null model)
+## Log-logistic shape preservation: the share of the way prices are pulled
+## back towards the month's logistic fit (§6)
 shape_reversion <- 0.05
 
 ## ── Distribution boundaries and endogenous timing ──────────────────
@@ -111,16 +129,17 @@ z_full_upper <- log(q_max / (1 - q_max))
 
 delta_z_active <- z_full_upper - z_full_lower
 
-## Equilibrium capital density per quantile
-f_eq <- 1 / n_quantiles
-
-## Margin band: bottom 10% of quantiles, used for density monitoring
-margin_band <- 1:max(1, floor(n_quantiles * 0.10))
+## Shares of value: each quantile's price over the sum, as the quantiles hold
+## equal numbers of transactions
+value_shares <- function(lp) {
+  w <- exp(lp - max(lp))
+  w / sum(w)
+}
 
 ## Simulation sizing: generous allocation for two full cycles
 T_traversal_m <- round((delta_z_active / kappa) * 12)
 n_months <- as.integer(
-  2 * (T_traversal_m + max(crash_speed_1, crash_speed_2) + recovery_m) + 36
+  2 * (T_traversal_m + max(crash_length_1, crash_length_2) + recovery_m) + 36
 )
 
 ## ── Growth field in z-space ────────────────────────────────────────
@@ -129,50 +148,36 @@ growth_bump <- function(z, z_peak, amplitude) {
   amplitude * exp(-(z - z_peak)^2 / (2 * sigma_width^2))
 }
 
-## ── Crash field (illustrative, §4) ───────────────────────────
-## Models the qualitative prediction of §4: a correction front
-## propagates upward from the margin. Below the front, growth is
-## negative, strongest at the margin. Above the front, background
-## growth diminishes. This reproduces the empirically observed
-## monotonic crash ordering (§4.1).
+## ── Crash field (illustrative, §5.2) ───────────────────────────
+## Models the qualitative prediction of §5.2: a correction front
+## propagates upward from the margin. Below the front, growth is negative
+## at the same rate everywhere; above it, growth is zero. The front moves
+## continuously, so in the month it arrives a segment falls for the share
+## of the month it spends below it. The margin falls first and for
+## longest, so the fall is largest there and smallest at the top, the
+## monotonic crash ordering of 2008 (§5.2).
 
-crash_field <- function(
-  progress,
-  logit_q,
-  q_vals,
-  z_min,
-  delta_z,
-  amplitude,
-  g_bar
-) {
-  z_front <- z_min + progress * delta_z * 1
-  g <- numeric(length(logit_q))
-
-  below <- logit_q < z_front
-  if (any(below)) {
-    depth <- 1 -
-      (logit_q[below] - min(logit_q)) /
-        (z_front - min(logit_q) + 0.01)
-    g[below] <- -amplitude * depth
-  }
-  g[!below] <- (g_bar / 12) * (1 - progress * 1)
-
-  g
+crash_field <- function(month, logit_q, z_min, delta_z, front_m, amplitude) {
+  # When the front reaches each segment, in months from the start of the
+  # correction, and the share of this month the segment spends below it
+  reached <- front_m * (logit_q - z_min) / delta_z
+  -amplitude * pmin(1, pmax(0, month - reached))
 }
 
 ## ── Simulation ──────────────────────────────────────────────────────
 
 log_price <- matrix(0, nrow = n_months, ncol = n_quantiles)
 growth_rate <- matrix(0, nrow = n_months, ncol = n_quantiles)
-capital_f <- matrix(f_eq, nrow = n_months, ncol = n_quantiles)
+capital_f <- matrix(0, nrow = n_months, ncol = n_quantiles)
 s_t <- numeric(n_months)
 mu_t <- numeric(n_months)
 z_peak_t <- numeric(n_months)
 phase <- character(n_months)
-margin_share <- numeric(n_months)
+capital_reset <- logical(n_months)
 
-# Initial log-prices from empirical data
+# Initial log-prices from empirical data, and capital at their shares of value
 log_price[1, ] <- log(initial_prices)
+capital_f[1, ] <- value_shares(log_price[1, ])
 
 # Fit initial μ and s from the empirical prices (s is implicit)
 fit0 <- .lm.fit(cbind(1, logit_q), log_price[1, ])
@@ -189,23 +194,16 @@ cycle_number <- 1L
 
 z_peak_t[1] <- z_peak_current
 phase[1] <- "Cycle 1"
-margin_share[1] <- sum(capital_f[1, margin_band])
 
 for (t in 2:n_months) {
-  ## ── Monitor capital density at the margin ────────────────────────
-  ## This is the structural indicator: density excess at the boundary
-  ## signals that conservative transport is about to fail (§4.2)
+  reset_capital <- FALSE
 
-  ms <- sum(capital_f[t - 1, margin_band])
-  margin_share[t] <- ms
-
-  ## ── Crash trigger (§4) ─────────────────────────────────────────────
+  ## ── Crash trigger (§3.6) ─────────────────────────────────────────────
   ## The crash activates when the wave reaches the distributional
-  ## boundary: the informational distance Δz has been fully consumed
-  ## and no adjacent lower segment remains for reallocation to target.
+  ## boundary: the resolvable span Δz has been fully consumed.
   ## This is independent of growth amplitude (§2.1).
 
-  wave_at_boundary <- z_peak_current <= z_full_lower + 0.5
+  wave_at_boundary <- z_peak_current <= z_full_lower
 
   if (!in_crash && !in_recovery && wave_at_boundary) {
     in_crash <- TRUE
@@ -214,11 +212,12 @@ for (t in 2:n_months) {
 
   ## ── Crash → Recovery transition (illustrative) ──────────────────
 
-  crash_spd_now <- if (cycle_number >= 2L) crash_speed_2 else crash_speed_1
-  if (in_crash && (t - crash_start) >= crash_spd_now) {
+  crash_len_now <- if (cycle_number >= 2L) crash_length_2 else crash_length_1
+  if (in_crash && (t - crash_start) >= crash_len_now) {
     in_crash <- FALSE
     in_recovery <- TRUE
     recovery_start <- t
+    reset_capital <- TRUE # the low point: capital restarts at shares of value
   }
 
   ## ── Recovery → New cycle transition (illustrative) ───────────────
@@ -232,56 +231,43 @@ for (t in 2:n_months) {
   ## ── Select cycle parameters ─────────────────────────────────────
 
   c2 <- cycle_number >= 2L
-  g_bar_now <- if (c2) g_bar_2 else g_bar_1
   g_amp_now <- if (c2) g_amplitude_2 else g_amplitude_1
-  noise_now <- if (c2) noise_sd_2 else noise_sd_1
   crash_amp_now <- if (c2) crash_amplitude_2 else crash_amplitude_1
 
   ## ── Growth field ────────────────────────────────────────────────
 
   if (in_crash) {
-    ## Crash (illustrative, §4)
-    crash_progress <- min(1, (t - crash_start) / crash_spd_now)
+    ## Crash (illustrative, §5.2)
     growth_rate[t, ] <- crash_field(
-      crash_progress,
+      t - crash_start + 1, # month of the correction, 1 = its first
       logit_q,
-      q_vals,
       z_full_lower,
       delta_z_active,
-      crash_amp_now,
-      g_bar_now
+      crash_front_m,
+      crash_amp_now
     )
   } else if (in_recovery) {
-    ## Recovery (illustrative)
-    rec_progress <- (t - recovery_start) / recovery_m
-    growth_rate[t, ] <- g_bar_now / 12 * rec_progress * 0.5
-
-    # Capital density re-equilibrates during recovery
-    capital_f[t - 1, ] <- capital_f[t - 1, ] * (1 - 0.15) + f_eq * 0.15
+    ## Recovery (illustrative): zero growth
+    growth_rate[t, ] <- 0
   } else {
     ## Normal: advect wave peak and apply growth bump
     z_peak_current <- z_peak_current - kappa / 12
     z_peak_current <- max(z_peak_current, z_full_lower)
 
-    ## When the wave peak is in the tails (outside grid representable
-    ## range), the visible bump is held at the boundary decile. The wave
-    ## continues to advect in z-space for cycle timing and the crash
-    ## trigger; the bump applied to the grid is clamped.
-    z_peak_effective <- max(min(z_peak_current, max(logit_q)), min(logit_q))
-    bump <- growth_bump(logit_q, z_peak_effective, g_amp_now)
+    ## The bump is centred on the wave peak throughout. In the tails,
+    ## beyond the outermost quantiles, the grid sees only its flank
+    bump <- growth_bump(logit_q, z_peak_current, g_amp_now)
 
-    growth_rate[t, ] <- g_bar_now / 12 + bump / 12
+    growth_rate[t, ] <- bump / 12
   }
-
-  # Add noise (cycle-specific)
-  growth_rate[t, ] <- growth_rate[t, ] + rnorm(n_quantiles, 0, noise_now)
 
   ## ── Update log-prices ───────────────────────────────────────────
 
   log_price[t, ] <- log_price[t - 1, ] + growth_rate[t, ]
 
   ## ── Project onto log-logistic manifold ──────────────────────────
-  ## Same as null model.
+  ## A partial pull towards the month's fit, which leaves the fit, and so
+  ## μ and s, unchanged (§6).
 
   fit <- .lm.fit(cbind(1, logit_q), log_price[t, ])
   mu_t[t] <- fit$coefficients[1]
@@ -291,7 +277,7 @@ for (t in 2:n_months) {
   log_price[t, ] <- log_price[t, ] +
     shape_reversion * (fitted_logistic - log_price[t, ])
 
-  ## ── Update capital density (replicator dynamics, §3.5) ──────────
+  ## ── Update capital share (replicator dynamics, §4.2) ──────────
   ## Euler
 
   # g_vec <- growth_rate[t, ]
@@ -299,15 +285,22 @@ for (t in 2:n_months) {
   # capital_f[t, ] <- capital_f[t - 1, ] * (1 + g_vec - g_mean)
   # capital_f[t, ] <- pmax(capital_f[t, ], 1e-10)
   # capital_f[t, ] <- capital_f[t, ] / sum(capital_f[t, ])
-  
-  ## ── Update capital density (replicator dynamics, §3.5) ──────────
+
+  ## ── Update capital share (replicator dynamics, §4.2) ──────────
   ## Exact one-step solution of the replicator equation for monthly-
   ## constant g: f ∝ f·exp(g), normalised. The ḡ subtraction is
-  ## absorbed by the normalisation, Z(t), so the
+  ## absorbed by the normalisation, Z(t) (log Z is the month's integral
+  ## of the capital-weighted mean of the applied growth), so the
   ## discrete panel equals the closed form sampled monthly, exactly.
-  
-  capital_f[t, ] <- capital_f[t - 1, ] * exp(growth_rate[t, ])
-  capital_f[t, ] <- capital_f[t, ] / sum(capital_f[t, ])
+  ## At the low point capital restarts at shares of value instead.
+
+  if (reset_capital) {
+    capital_f[t, ] <- value_shares(log_price[t, ])
+  } else {
+    capital_f[t, ] <- capital_f[t - 1, ] * exp(growth_rate[t, ])
+    capital_f[t, ] <- capital_f[t, ] / sum(capital_f[t, ])
+  }
+  capital_reset[t] <- reset_capital
 
   ## ── Store state ─────────────────────────────────────────────────
 
@@ -328,41 +321,45 @@ if (last_month < n_months) {
   n_months <- last_month
 }
 
+## Capital window: 1 until the first low point, then one more per reset
+capital_window <- cumsum(capital_reset[1:n_months]) + 1
+
 ## ── Closed-form verification of the replicator panel  ─────────────
-## Within each stretch where only the replicator acts (cycles and
-## crashes), the capital density must satisfy
-##   f(t) ∝ f(anchor) · exp( Σ g ),   renormalised each month.
-## Recovery months are excluded: the re-equilibration step there is
-## deliberately outside the replicator. With the Euler update,
-## agreement is to integrator accuracy (~1e-5); with the exponential
-## update it is exact to machine precision.
+## Between resets only the replicator acts, so within each capital
+## window the capital shares must satisfy
+##   f(t) ∝ f(anchor) · exp( Σ g ),   renormalised each month,
+## where the anchor is month 1 or the reset month, and the window runs
+## to the month before the next reset. Recovery months after a reset
+## are replicator months and are checked. With the exponential update
+## agreement is exact to machine precision (the Euler update above
+## would agree only to integrator accuracy, ~1e-5).
 
-is_rec  <- startsWith(phase[1:n_months], "Recovery")
-run_id  <- cumsum(c(TRUE, diff(is_rec) != 0))
-
-closed_form_check <- map_dfr(unique(run_id[!is_rec]), function(rid) {
-  months <- which(run_id == rid)
-  t0 <- min(months); t1 <- max(months)
-  anchor <- max(t0 - 1L, 1L)
-  ## the first recovery step mutates the preceding stored row in
-  ## place, so drop the final month of any run followed by recovery
-  if (t1 < n_months && is_rec[t1 + 1L]) t1 <- t1 - 1L
-  if (t1 <= anchor) return(NULL)
+closed_form_check <- map(unique(capital_window), function(win) {
+  months <- which(capital_window == win)
+  anchor <- min(months)
+  t1 <- max(months)
+  if (t1 <= anchor) {
+    return(NULL)
+  }
   mths <- (anchor + 1L):t1
   G <- apply(growth_rate[mths, , drop = FALSE], 2, cumsum)
-  if (is.null(dim(G))) G <- matrix(G, nrow = 1L)
+  if (is.null(dim(G))) {
+    G <- matrix(G, nrow = 1L)
+  }
   w <- sweep(exp(G), 2, capital_f[anchor, ], `*`)
   f_ref <- w / rowSums(w)
   tibble(
-    segment     = rid,
-    months      = paste0(min(mths), "-", t1),
-    phase_end   = phase[t1],
+    window = win,
+    months = paste0(min(mths), "-", t1),
+    phase_start = phase[anchor],
+    phase_end = phase[t1],
     max_abs_err = max(abs(f_ref - capital_f[mths, , drop = FALSE]))
   )
-})
+}) |>
+  list_rbind()
 
 print(closed_form_check)
-stopifnot(all(closed_form_check$max_abs_err < 1e-3))  # tighten to 1e-12 with the exponential update
+stopifnot(all(closed_form_check$max_abs_err < 1e-12))
 
 ## ── Assemble results ───────────────────────────────────────────────
 
@@ -430,181 +427,188 @@ wave_peak_decile <- sim_decile |>
   mutate(z_peak = log((decile - 0.5) / 10 / (1 - (decile - 0.5) / 10)))
 
 ## ── Plots ───────────────────────────────────────────────────────────
+## Same look as the heat maps of Main analysis.R: growth ranks in
+## plotly.js's RdBu stops (1 = fastest-growing, red), tiles edge to edge,
+## no grid lines, each panel's quantity as its y-axis title, decile lines
+## in ggplot's default hue (1 = lowest decile), legends at the bottom. The
+## figure in the paper is saved to Graphs/Model simulation at
+## 2400 x 1736 px, as every figure in Main analysis.R.
 
 cat("Creating travelling wave simulation plots...\n")
 
-p_qspace <- sim_decile |>
-  plot_ly(
-    x = ~year,
-    y = ~decile,
-    z = ~ -growth_rank,
-    type = "heatmap",
-    colorscale = "RdBu",
-    showscale = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(
-      title = "Decile",
-      autorange = TRUE,
-      showticklabels = FALSE,
-      ticks = ""
-    )
+graph_dir <- "Graphs/Model simulation"
+dir.create(graph_dir, showWarnings = FALSE, recursive = TRUE)
+
+plotly_rdbu <- c("#050AAC", "#6A89F7", "#BEBEBE", "#DCAA84", "#E6915A", "#B20A1C")
+plotly_rdbu_values <- c(0, 0.35, 0.5, 0.6, 0.7, 1)
+
+rank_fill <- scale_fill_gradientn(
+  colours = plotly_rdbu,
+  values = plotly_rdbu_values,
+  transform = "reverse",
+  breaks = 1:10,
+  name = "Growth rank"
+)
+
+heatmap_theme <- theme_minimal() +
+  theme(
+    panel.grid = element_blank(),
+    axis.text.y = element_blank(),
+    axis.title.x = element_blank(),
+    legend.position = "bottom",
+    legend.key.width = unit(2.5, "cm"),
+    legend.key.height = unit(0.25, "cm"),
+    legend.title = element_text(vjust = 0.9)
   )
+
+line_theme <- theme_minimal() +
+  theme(
+    axis.title.x = element_blank(),
+    axis.text.x = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+
+# Every panel on the same simulated-years axis, edge to edge
+x_limits <- c(0, n_months / 12)
+x_axis <- scale_x_continuous(breaks = seq(5, 40, 5), expand = c(0, 0))
+decile_colour <- list(
+  labs(colour = "(1 = lowest decile)"),
+  guides(colour = guide_legend(nrow = 1))
+)
+
+save_plot <- function(p, file) {
+  # Legend entries at the 11 pt of the legend and axis titles, as in Main
+  # analysis.R
+  p <- p & theme(legend.text = element_text(size = rel(1)))
+  print(p)
+  ggsave(
+    file.path(graph_dir, file),
+    p,
+    width = 2400 / 192,
+    height = 1736 / 192,
+    dpi = 192,
+    bg = "white"
+  )
+}
+
+# Growth ranks by decile, and at full resolution (not in the paper)
+p_qspace <- sim_decile |>
+  ggplot(aes(year, decile, fill = growth_rank)) +
+  geom_raster() +
+  x_axis +
+  scale_y_continuous(expand = c(0, 0)) +
+  coord_cartesian(xlim = x_limits) +
+  rank_fill +
+  labs(y = "Growth rank by decile") +
+  heatmap_theme
 
 p_qspace_full <- sim_ranked |>
-  plot_ly(
-    x = ~year,
-    y = ~quantile,
-    z = ~ -growth_rank,
-    type = "heatmap",
-    colorscale = "RdBu",
-    showscale = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "Quantile", autorange = TRUE)
-  )
+  ggplot(aes(year, quantile, fill = growth_rank)) +
+  geom_raster() +
+  x_axis +
+  scale_y_continuous(expand = c(0, 0)) +
+  rank_fill +
+  labs(y = "Quantile") +
+  heatmap_theme
 
+# Wave peak in z and q (not in the paper)
 p_zpeak <- wave_peak_q |>
-  plot_ly(
-    x = ~year,
-    y = ~z_peak,
-    type = "scatter",
-    mode = "markers",
-    marker = list(size = 3, opacity = 0.4, color = "steelblue"),
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "z* = log(q*/(1-q*))")
-  )
+  ggplot(aes(year, z_peak)) +
+  geom_point(size = 0.6, alpha = 0.4, colour = "steelblue") +
+  labs(x = NULL, y = "z* = log(q*/(1-q*))") +
+  theme_minimal()
 
 p_qpeak <- wave_peak_q |>
-  plot_ly(
-    x = ~year,
-    y = ~q_peak,
-    type = "scatter",
-    mode = "markers",
-    marker = list(size = 3, opacity = 0.4, color = "steelblue"),
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "q* (wave peak quantile)")
-  )
+  ggplot(aes(year, q_peak)) +
+  geom_point(size = 0.6, alpha = 0.4, colour = "steelblue") +
+  labs(x = NULL, y = "q* (wave peak quantile)") +
+  theme_minimal()
 
+# Annual log return by decile
 p_returns <- sim_decile |>
-  plot_ly(
-    x = ~year,
-    y = ~ma2x12,
-    color = ~ factor(decile),
-    type = "scatter",
-    mode = "lines",
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "Annual log return")
-  )
+  ggplot(aes(year, ma2x12, colour = factor(decile))) +
+  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey50") +
+  geom_line(linewidth = 0.6) +
+  x_axis +
+  coord_cartesian(xlim = x_limits) +
+  decile_colour +
+  labs(y = "Annual log return") +
+  line_theme
 
+# The capital panel is blank from the start of each crash to the low point,
+# where capital restarts at shares of value. Each line ends in the crash's
+# first month, before the correction front has reached the lowest quantile.
+crash_month <- startsWith(phase[1:n_months], "Crash")
+capital_shown <- !(crash_month & lag(crash_month, default = FALSE))
+
+# First month of each month's capital window
+window_start <- match(capital_window, capital_window)
+
+# Capital share: each decile's share relative to its share at the start of
+# its window, as fig:relative_price_index plots the relative price index, with
+# the value-weighted mean at 1
 capital_data <- sim_data |>
   mutate(decile = ceiling(quantile / (n_quantiles / 10))) |>
   group_by(decile, month, year) |>
-  summarise(capital_f = sum(capital_f), .groups = "drop")
+  summarise(share = sum(capital_f), .groups = "drop") |>
+  mutate(capital_window = capital_window[month]) |>
+  group_by(decile, capital_window) |>
+  mutate(capital_rel = share / share[month == window_start[month]]) |>
+  ungroup() |>
+  filter(capital_shown[month])
 
+# One line per decile and window, as in fig:relative_price_index
 p_capital <- capital_data |>
-  plot_ly(
-    x = ~year,
-    y = ~capital_f,
-    color = ~ factor(decile),
-    type = "scatter",
-    mode = "lines",
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "Fractional capital share")
-  )
+  ggplot(aes(
+    year,
+    capital_rel,
+    colour = factor(decile),
+    group = interaction(decile, capital_window)
+  )) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_line(linewidth = 0.6) +
+  x_axis +
+  coord_cartesian(xlim = x_limits) +
+  decile_colour +
+  labs(y = "Capital share\nrelative to the start") +
+  line_theme +
+  theme(axis.text.x = element_text())
 
+# The slope s(t) of the log-logistic fit
 p_scale <- tibble(
   month = 1:n_months,
   s = s_t[1:n_months],
   year = (1:n_months) / 12
 ) |>
   filter(s > 0) |>
-  plot_ly(
-    x = ~year,
-    y = ~s,
-    type = "scatter",
-    mode = "lines",
-    line = list(color = "darkgreen"),
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "s")
-  )
+  ggplot(aes(year, s)) +
+  geom_line(linewidth = 0.6, colour = "darkgreen") +
+  x_axis +
+  coord_cartesian(xlim = x_limits) +
+  labs(y = "Slope, s") +
+  line_theme
 
+# Mean log price by decile (not in the paper)
 decile_prices <- sim_data |>
   mutate(decile = ceiling(quantile / (n_quantiles / 10))) |>
   group_by(decile, month, year) |>
   summarise(log_price = mean(log_price), .groups = "drop")
 
 p_prices <- decile_prices |>
-  plot_ly(
-    x = ~year,
-    y = ~log_price,
-    color = ~ factor(decile),
-    type = "scatter",
-    mode = "lines",
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "Log price")
-  )
+  ggplot(aes(year, log_price, colour = factor(decile))) +
+  geom_line(linewidth = 0.6) +
+  decile_colour +
+  labs(x = NULL, y = "Log price") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
 
-# Combine all plots into a subplot
+# The paper's figure: returns, growth rank, s(t) and capital share, on one
+# time axis
+p_combined <- (p_returns /
+  (p_qspace + theme(axis.text.x = element_blank())) /
+  p_scale /
+  p_capital) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom", legend.box = "vertical")
 
-proportional_share <- length(margin_band) / n_quantiles
-
-p_margin <- tibble(
-  month = 1:n_months,
-  margin_share_pct = margin_share[1:n_months] * 100,
-  year = (1:n_months) / 12
-) |>
-  plot_ly(
-    x = ~year,
-    y = ~margin_share_pct,
-    type = "scatter",
-    mode = "lines",
-    line = list(color = "firebrick"),
-    name = "Margin band share",
-    showlegend = FALSE
-  ) |>
-  add_lines(
-    x = c(1, n_months) / 12,
-    y = rep(proportional_share * 100, 2),
-    line = list(color = "gray", dash = "dash"),
-    name = "Proportional share",
-    inherit = FALSE,
-    showlegend = FALSE
-  ) |>
-  layout(
-    xaxis = list(title = ""),
-    yaxis = list(title = "Bottom 10% share of capital (%)")
-  )
-
-subplot_combined <-
-  subplot(
-    p_returns,
-    p_qspace,
-    p_capital,
-    p_margin,
-    nrows = 4,
-    shareX = TRUE,
-    shareY = FALSE
-  )
-
-subplot_combined
+save_plot(p_combined, "Model simulation.png")

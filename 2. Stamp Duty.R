@@ -10,22 +10,31 @@ setwd("/Users/chrisbeech/Documents/UK housing analysis")
 price_paid_data <-
   read_csv("Data/pp-subset.csv") # or pp-psqm, or pp-repeat
 
-# Convert JSON arrays to lists
-convert_json_columns <- function(df) {
+# Convert JSON arrays to lists and precompute what each regime needs
+convert_json_columns <- function(df, regime_prefix) {
   df |>
     mutate(
       thresholds = map(thresholds, fromJSON),
-      tax_rates = map(tax_rates, fromJSON)
+      tax_rates = map(tax_rates, fromJSON),
+      regime_id = paste0(regime_prefix, row_number()),
+      # Slab system (whole price taxed at one rate) before 4 Dec 2014
+      slab = start_date < as_date("2014-12-04"),
+      # Cumulative stamp duty due at each threshold under the brackets system
+      cum_tax = map2(
+        thresholds,
+        tax_rates,
+        \(t, r) cumsum(c(0, diff(t) * head(r, -1) / 100))
+      )
     )
 }
 
 England_Wales_Stamp_Duty <-
   read_csv("Data/England and Wales Stamp Duty.csv") |>
-  convert_json_columns()
+  convert_json_columns("EW")
 
 Wales_only_Stamp_Duty <-
   read_csv("Data/Wales Stamp Duty.csv") |>
-  convert_json_columns()
+  convert_json_columns("W")
 
 ## Create country subsets
 
@@ -79,74 +88,46 @@ rm(Wales_only_Stamp_Duty)
 
 ## Functions
 
-# Calculate the Stamp Duty based on the highest band the price falls into
-calculate_stamp_duty_overall <- function(
-  property_price,
-  thresholds,
-  tax_rates
-) {
-  # Find the appropriate tax rate based on the property price
-  tax_rate_index <- max(which(property_price > thresholds))
-  tax_rate <- tax_rates[tax_rate_index]
+# Calculate the Stamp Duty for a vector of prices under a single regime
+calculate_stamp_duty <- function(price, thresholds, tax_rates, cum_tax, slab) {
+  # Band index i such that thresholds[i] < price <= thresholds[i + 1]
+  i <- findInterval(price, thresholds, left.open = TRUE)
+  i[i == 0] <- 1 # price <= 0 falls in the 0% band
 
-  # Calculate the stamp duty, round down as per HMRC
-  stamp_duty <- floor(property_price * tax_rate / 100)
+  stamp_duty <-
+    if (slab) {
+      # Whole price taxed at the highest band the price falls into
+      price * tax_rates[i] / 100
+    } else {
+      # Tax on all lower bands plus the portion within the top band
+      cum_tax[i] + (price - thresholds[i]) * tax_rates[i] / 100
+    }
 
-  return(stamp_duty)
-}
-
-# Calculate the Stamp Duty based on the portions of the price within different bands
-# Ideally we should store the Stamp Duty for each band based on combinations of thresholds and tax_rates, only calculating residuals
-calculate_stamp_duty_brackets <- function(
-  property_price,
-  thresholds,
-  tax_rates
-) {
-  # Calculate the size of each band
-  bands <- diff(thresholds)
-
-  # Calculate the stamp duty for each band
-  excess <- pmax(property_price - thresholds[-length(thresholds)], 0)
-  stamp_duties <- pmin(bands, excess) * tax_rates[-length(tax_rates)] / 100
-
-  # If the property price is greater than the highest threshold, add the excess to the stamp duties
-  excess_over_top_threshold <- ifelse(
-    property_price > max(thresholds),
-    property_price - max(thresholds),
-    0
-  )
-  stamp_duties <- c(
-    stamp_duties,
-    excess_over_top_threshold * tax_rates[length(tax_rates)] / 100
-  )
-
-  # Sum up the stamp duty for all bands, round down as per HMRC
-  stamp_duty <- floor(sum(stamp_duties))
-
-  return(stamp_duty)
+  # Round down as per HMRC
+  floor(stamp_duty)
 }
 
 ## Main workflow
 price_paid_data <-
   price_paid_data |>
+  group_by(regime_id) |>
   mutate(
-    `Stamp Duty` = if_else(
-      `Date of Transfer` < "2014-12-03",
-      pmap_dbl(
-        list(Price, thresholds, tax_rates),
-        calculate_stamp_duty_overall
-      ),
-      pmap_dbl(
-        list(Price, thresholds, tax_rates),
-        calculate_stamp_duty_brackets
-      )
+    `Stamp Duty` = calculate_stamp_duty(
+      Price,
+      thresholds[[1]],
+      tax_rates[[1]],
+      cum_tax[[1]],
+      slab[1]
     )
   ) |>
-  select(-c(thresholds, tax_rates)) |>
+  ungroup() |>
+  select(-c(thresholds, tax_rates, cum_tax, slab, regime_id)) |>
   mutate(Price_inc_Stamp_Duty = Price + `Stamp Duty`) |>
   filter(!(is.na(Price_inc_Stamp_Duty)))
 
 ## Export
+
+# Option 1) Price paid data
 price_paid_data |>
   select(
     `Date of Transfer`,
@@ -157,7 +138,9 @@ price_paid_data |>
   ) |>
   write_csv("Data/pp-stampduty.csv")
 
-# Or for the psqm data
+# Option 2) Price per square metre data. After the paper's five columns, the
+# price paid, floor area, rooms, new build and 2021 Output Area Classification
+# for the hedonic model of the Bank of England replication
 price_paid_data |>
   mutate(Price_inc_Stamp_Duty = Price_inc_Stamp_Duty / tfarea) |>
   select(
@@ -165,10 +148,15 @@ price_paid_data |>
     `Local Authority`,
     Region,
     `Property Type`,
-    Price_inc_Stamp_Duty
+    Price_inc_Stamp_Duty,
+    Price,
+    tfarea,
+    numberrooms,
+    `Old/New`,
+    oac21ind
   ) |>
   write_csv("Data/pp-stampduty-psqm.csv")
 
-# Or for the repeat sales data
+# Repeat sales file
 price_paid_data |>
   write_csv("Data/pp-repeat.csv")

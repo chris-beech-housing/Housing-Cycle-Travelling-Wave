@@ -63,8 +63,7 @@ price_paid_data <-
   #  mutate(`Postcode district` = str_sub(Postcode, end = -5)) |>
   #  mutate(`Postcode sector` = str_sub(Postcode, end = -3)) |>
   mutate(`Date of Transfer` = as_date(`Date of Transfer`)) |>
-  arrange(Postcode) |>
-  filter(`Date of Transfer` < "2026-04-01")
+  arrange(Postcode)
 
 # Option 2) Price per square metre data
 
@@ -73,12 +72,13 @@ price_paid_data <-
 
 ## Matching process
 
-# ONS data for Postcode to Local Authority mappings
-# https://geoportal.statistics.gov.uk/datasets/6fff67d204fd4f339591ed667a6e3642/about
+# ONS data for Postcode to Local Authority mappings, and the postcode's 2021 Output Area
+# Classification (oac21ind), carried for the hedonic model of the Bank of England replication
+# https://geoportal.statistics.gov.uk/datasets/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/about
 
 ONS <-
-  read_csv("Data/ONSPD_MAY_2026_UK.csv") |>
-  select(pcds, lad25cd) |>
+  read_csv("Data/ONSPD_AUG_2026_UK.csv") |>
+  select(pcds, lad26cd, oac21ind) |>
   arrange(pcds)
 
 # Local Authority names
@@ -104,8 +104,8 @@ Region_names <-
 price_paid_data <-
   price_paid_data |>
   left_join(ONS, by = c("Postcode" = "pcds")) |>
-  mutate(Country = str_sub(`lad25cd`, start = 1, end = 1)) |>
-  left_join(LA_names, by = c("lad25cd" = "LAD25CD")) |>
+  mutate(Country = str_sub(`lad26cd`, start = 1, end = 1)) |>
+  left_join(LA_names, by = c("lad26cd" = "LAD25CD")) |>
   rename(`Local Authority` = LAD25NM) |>
   arrange(`Local Authority`)
 
@@ -163,7 +163,7 @@ price_paid_data |> filter(is.na(`Local Authority`))
 
 price_paid_data <-
   price_paid_data |>
-  left_join(Region_names, by = c("lad25cd" = "LAD25CD")) |>
+  left_join(Region_names, by = c("lad26cd" = "LAD25CD")) |>
   rename(Region = RGN25NM) |>
   mutate(
     Region = case_when(
@@ -202,7 +202,10 @@ price_paid_data |>
     `PPD Category Type`,
     Price,
     tfarea,
-    priceper
+    priceper,
+    numberrooms,
+    `Old/New`,
+    oac21ind
   ) |>
   write_csv("Data/pp-psqm.csv") # overwrite itself
 
